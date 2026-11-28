@@ -28,7 +28,7 @@ export const billsSearch = z.object({
 });
 ```
 
-The verify workflow fails a frontend that imports `zod` or `zod/v4`: any package whose `package.json` depends on `@jameswilson1996/ui-tokens`. A repo with ESLint adds the same rule, so `lint:file` catches it while editing:
+The verify workflow warns on a frontend that imports `zod` or `zod/v4`: any package whose `package.json` depends on `@jameswilson1996/ui-tokens`. It warns while existing apps move their imports over, and fails once they have. A repo with ESLint adds the same rule, so `lint:file` catches it while editing:
 
 ```js
 // eslint.config.js, for the frontend packages' files
