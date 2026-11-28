@@ -32,6 +32,7 @@ jobs:
         run: |
           set -euo pipefail
           # The classic API can't be trimmed, so it ships whole on the first load (#142). A frontend depends on ui-tokens.
+          # A warning while consumers move their imports over (Hearth #486), so a new rule doesn't stop every open PR at once.
           hits=""
           while IFS= read -r manifest; do
             jq -e '[.dependencies, .devDependencies] | map(keys? // []) | add | index("@jameswilson1996/ui-tokens")' "$manifest" >/dev/null 2>&1 || continue
@@ -40,7 +41,7 @@ jobs:
               "from ['\"]zod(/v4)?['\"]|import\(['\"]zod(/v4)?['\"]\)" "$dir" 2>/dev/null || true)
             if [ -n "$found" ]; then hits="$hits$found"$'\n'; fi
           done < <(find . -name package.json -not -path '*/node_modules/*' -not -path './.git/*')
-          if [ -n "$hits" ]; then echo "$hits"; echo "::error::Import Zod from zod/mini in frontend code (house frontend.md, Zod in the browser)"; exit 1; fi
+          if [ -n "$hits" ]; then echo "$hits"; echo "::warning::Import Zod from zod/mini in frontend code (house frontend.md, Zod in the browser)"; fi
       - name: No raw colours in UI code
         run: |
           set -euo pipefail
