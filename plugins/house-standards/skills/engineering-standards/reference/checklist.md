@@ -23,6 +23,10 @@ A new service or app, or a PR to one, is ready when every applicable item holds.
 - [ ] Backups: a copy off the machine and encrypted, failures alert a person, a backup before every migration, daily/weekly/monthly retention, a restore check that compares row counts, and a restore script that keeps the database it replaces
 - [ ] Search params are `.optional().catch(undefined)` with defaults applied on read; mutations invalidate through `meta.invalidates`
 - [ ] Frontend integration tests run against generated MSW defaults and fixtures, reach state through the UI, and query by role and name
+- [ ] Each service exports a tenant's data, handles a removed member and forgets a deleted tenant, with a catalogue test that no table keeps the forgotten tenant's rows (`data-lifecycle.md`)
+- [ ] Every table and log has a stated retention in `docs/retention.md`, applied by one sweep with a named constant and a test per limit; deploy files cap log size and age (`data-lifecycle.md`, Retention)
+- [ ] Frontend code imports Zod from `zod/mini` (`frontend.md`, Zod in the browser)
+- [ ] UI changes walk the design system's release checklist
 - [ ] OpenTelemetry, health endpoints and structured logs wired
 - [ ] Playwright journeys and axe check passing in both light and dark themes
 - [ ] Each page with a form has the layout check from `frontend.md` in both themes

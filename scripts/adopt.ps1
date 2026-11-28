@@ -16,6 +16,15 @@ New-Item -ItemType Directory -Path $workflowDir -Force | Out-Null
 Copy-Item (Join-Path $template '.github/workflows/house-standards.yml') $workflowDir -Force
 Write-Host 'wrote   .github\workflows\house-standards.yml'
 
+# The PR template links the release checklist (#117). A repo's own template is kept.
+$prTemplate = Join-Path $target '.github/pull_request_template.md'
+if (Test-Path $prTemplate) {
+    Write-Host 'kept    .github\pull_request_template.md (link the release checklist from it)'
+} else {
+    Copy-Item (Join-Path $template '.github/pull_request_template.md') $prTemplate
+    Write-Host 'created .github\pull_request_template.md'
+}
+
 $claudeMd = Join-Path $target 'CLAUDE.md'
 if (Test-Path $claudeMd) {
     Write-Host 'kept    CLAUDE.md (remove any pasted house standards text; the plugin provides it)'

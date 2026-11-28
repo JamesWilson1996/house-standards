@@ -12,6 +12,8 @@
 | Testing | Domain and use cases: unit tests with in-memory fakes. Adapters: integration tests with Testcontainers Postgres. Contracts: consumer-driven tests (such as Pact) between BFF and services. UI: integration tests with Vitest, Testing Library and MSW (`frontend-testing.md`), plus Playwright for the main journeys with an axe accessibility check in light and dark themes |
 | CI gates | Typecheck, lint, dependency-boundary check, tests, OpenAPI and event-schema breaking-change check, migration dry run, container image scan, house-standards verify |
 | Backups | Kept off the machine and encrypted, alerted on, taken before migrations; see `postgres.md`, Operations |
+| Logs | Container and application logs have a size and an age limit in the deploy files (Docker `json-file` with `max-size: 10m`, `max-file: 5`; 30 days in the log store), and each service states its logs' retention in `docs/retention.md`. See `data-lifecycle.md`, Retention |
+| Data lifecycle | A tenant's data can be exported, a person removed and a tenant deleted; deleted records with history go to a bin. See `data-lifecycle.md` |
 | Delivery | One container image per service, built once and promoted through environments; trunk-based development with short-lived branches and feature flags |
 
 ## Operation context

@@ -52,7 +52,7 @@ jobs:
           $repo = Join-Path $env:RUNNER_TEMP 'sample-repo'
           New-Item -ItemType Directory $repo | Out-Null
           .\scripts\adopt.ps1 $repo
-          foreach ($f in '.claude\settings.json', '.github\workflows\house-standards.yml', 'CLAUDE.md') {
+          foreach ($f in '.claude\settings.json', '.github\workflows\house-standards.yml', '.github\pull_request_template.md', 'CLAUDE.md') {
             if (-not (Test-Path (Join-Path $repo $f))) { throw "missing $f" }
           }
           $bytes = [System.IO.File]::ReadAllBytes((Join-Path $repo '.claude\settings.json'))
