@@ -1,15 +1,16 @@
 // Tests for keyboard.js: which shortcut a key press means, and when shortcuts stay quiet.
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { shortcutFor, SHORTCUT_KEYS, enterMovesOn } from "./keyboard.js";
+import { shortcutFor, SHORTCUT_KEYS, enterMovesOn, toastShortcut } from "./keyboard.js";
 
 // A target that answers closest() for the selectors keyboard.js asks about.
 const target = (matches = []) => ({ closest: (selector) => (matches.some((m) => selector.includes(m)) ? {} : null) });
 const press = (key, extra = {}) => ({ key, target: target(), defaultPrevented: false, repeat: false, ctrlKey: false, metaKey: false, altKey: false, ...extra });
 
-test("shortcutFor names the action for /, n and ?", () => {
+test("shortcutFor names the action for /, n, z and ?", () => {
   assert.equal(shortcutFor(press("/")), "search");
   assert.equal(shortcutFor(press("n")), "primary");
+  assert.equal(shortcutFor(press("z")), "undo");
   assert.equal(shortcutFor(press("?", { shiftKey: true })), "help");
   assert.equal(shortcutFor(press("x")), null);
 });
@@ -33,7 +34,7 @@ test("shortcutFor leaves the browser's and the system's shortcuts alone", () => 
 });
 
 test("SHORTCUT_KEYS lists every key, for the ? dialog", () => {
-  assert.deepEqual(SHORTCUT_KEYS, { search: "/", primary: "n", help: "?" });
+  assert.deepEqual(SHORTCUT_KEYS, { search: "/", primary: "n", undo: "z", help: "?" });
 });
 
 // ---------- #116: Enter moves to the next field on a phone keyboard ----------
@@ -108,4 +109,38 @@ test("enterMovesOn's cleanup removes the listener", () => {
   const stop = enterMovesOn(form);
   stop();
   assert.equal(form.has("keydown"), false);
+});
+
+// ---------- #129: z reaches the current toast's action before it leaves ----------
+
+// A toast region holding one action button, found by the selector toastShortcut asks for.
+const toastRegion = (attrs = {}) => {
+  const action = {
+    clicks: 0,
+    focused: false,
+    getAttribute: (name) => attrs[name] ?? null,
+    click() { this.clicks++; },
+    focus() { this.focused = true; },
+  };
+  const region = { selectors: [], querySelector(selector) { this.selectors.push(selector); return attrs.none ? null : action; } };
+  return { region, action };
+};
+
+test("toastShortcut runs the current toast's Undo, the action that names z in aria-keyshortcuts", () => {
+  const { region, action } = toastRegion({ "aria-keyshortcuts": "z" });
+  assert.equal(toastShortcut(region), "ran");
+  assert.equal(action.clicks, 1);
+  assert.match(region.selectors[0], /:not\(\.ls-toast--leaving\)/, "a toast already leaving is passed over");
+});
+
+test("toastShortcut moves focus to any other action, which holds the toast so it can be read", () => {
+  const { region, action } = toastRegion();
+  assert.equal(toastShortcut(region), "focused");
+  assert.equal(action.focused, true);
+  assert.equal(action.clicks, 0);
+});
+
+test("toastShortcut leaves the key alone when no toast on screen has an action", () => {
+  const { region } = toastRegion({ none: true });
+  assert.equal(toastShortcut(region), null);
 });

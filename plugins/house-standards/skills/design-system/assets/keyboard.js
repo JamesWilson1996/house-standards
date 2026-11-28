@@ -2,7 +2,7 @@
 // and the page runs its search, primary action or the shortcuts dialog. Every shortcut also has a visible control.
 
 /** Each shortcut's key, by action. The ? dialog lists these. */
-export const SHORTCUT_KEYS = Object.freeze({ search: "/", primary: "n", help: "?" });
+export const SHORTCUT_KEYS = Object.freeze({ search: "/", primary: "n", undo: "z", help: "?" });
 
 // Typing in any of these must never trigger a shortcut.
 const TYPING = 'input, textarea, select, [contenteditable]:not([contenteditable="false"])';
@@ -10,7 +10,7 @@ const TYPING = 'input, textarea, select, [contenteditable]:not([contenteditable=
 const DIALOG = "dialog";
 
 /**
- * The action a keydown means ("search", "primary" or "help"), or null. It stays quiet while typing in a field, inside a dialog, with
+ * The action a keydown means ("search", "primary", "undo" or "help"), or null. It stays quiet while typing in a field, inside a dialog, with
  * Ctrl, Cmd or Alt held (the browser's and the system's shortcuts), on a key held down, and when something else handled the key.
  */
 export function shortcutFor(event) {
@@ -19,6 +19,27 @@ export function shortcutFor(event) {
   if (target?.closest?.(TYPING) || target?.closest?.(DIALOG)) return null;
   const match = Object.entries(SHORTCUT_KEYS).find(([, key]) => key === event.key);
   return match ? match[0] : null;
+}
+
+// The toast on screen, not one already leaving. A toast's Undo carries aria-keyshortcuts="z", which screen readers announce.
+const TOAST_ACTION = ".ls-toast:not(.ls-toast--leaving) .ls-toast__action";
+const KEYSHORTCUTS = "aria-keyshortcuts";
+
+/**
+ * Answers the undo shortcut (z) for the app's toast region (#129): runs the current toast's Undo, the action whose aria-keyshortcuts
+ * names the key, and moves focus to any other action (View), which holds the toast. Returns "ran", "focused", or null when no toast on
+ * screen has an action, so the key is left alone.
+ */
+export function toastShortcut(region) {
+  const action = region.querySelector(TOAST_ACTION);
+  if (!action) return null;
+  const keys = (action.getAttribute(KEYSHORTCUTS) ?? "").toLowerCase().split(/\s+/);
+  if (keys.includes(SHORTCUT_KEYS.undo)) {
+    action.click();
+    return "ran";
+  }
+  action.focus();
+  return "focused";
 }
 
 // Fields where Enter can mean "next": single-line text the phone keyboard types into. Pickers (date, time, select) and choices

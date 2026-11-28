@@ -25,6 +25,8 @@ import {
   MOTION_FLASH_MS,
   placeMemory,
   endLaunch,
+  nextInPlace,
+  focusAfterLeaving,
   LIFT_DELAY_MS,
   LIFT_VIBRATION_MS,
   MOVE_TOLERANCE_PX,
@@ -1024,4 +1026,84 @@ test("motion-fade has no reduced-motion value, so the launch fades rather than c
   const fade = tokens.motion.tokens.find((t) => t.name === "motion-fade");
   assert.equal(fade.value, "150ms");
   assert.equal(fade.reducedMotion, undefined);
+});
+
+// ---------- #128: where focus goes when the row that holds it leaves ----------
+
+// A row of controls in a list. querySelectorAll returns the row's controls; matches() answers for the leaving selectors.
+class FakeRow {
+  constructor(name, { leaving = false, controls = ["tick", "more"] } = {}) {
+    Object.assign(this, { name, leaving, previousElementSibling: null, nextElementSibling: null });
+    this.controls = controls.map((part) => ({ name: `${name} ${part}`, focus() { focusLog.push(this.name); document.activeElement = this; } }));
+  }
+  querySelectorAll() { return this.controls; }
+  matches() { return this.leaving; }
+  contains(el) { return el === this || this.controls.includes(el); }
+}
+let focusLog;
+const rowsOf = (...rows) => {
+  rows.forEach((row, i) => {
+    row.previousElementSibling = rows[i - 1] ?? null;
+    row.nextElementSibling = rows[i + 1] ?? null;
+  });
+  return rows;
+};
+const heading = { name: "heading", focus() { focusLog.push("heading"); } };
+
+test("focusAfterLeaving moves focus to the same control on the next row", () => {
+  focusLog = [];
+  const [milk, eggs] = rowsOf(new FakeRow("milk"), new FakeRow("eggs"));
+  document.activeElement = milk.controls[1];
+  assert.equal(focusAfterLeaving(milk, heading), eggs.controls[1]);
+  assert.deepEqual(focusLog, ["eggs more"]);
+});
+
+test("focusAfterLeaving passes over rows already leaving, then tries the previous row", () => {
+  focusLog = [];
+  const [bread, milk] = rowsOf(new FakeRow("bread"), new FakeRow("milk"), new FakeRow("eggs", { leaving: true }));
+  document.activeElement = milk.controls[0];
+  focusAfterLeaving(milk, heading);
+  assert.deepEqual(focusLog, ["bread tick"]);
+  assert.equal(bread.leaving, false);
+});
+
+test("focusAfterLeaving takes the last control of a shorter row", () => {
+  focusLog = [];
+  const [milk] = rowsOf(new FakeRow("milk"), new FakeRow("note", { controls: ["open"] }));
+  document.activeElement = milk.controls[1];
+  focusAfterLeaving(milk, heading);
+  assert.deepEqual(focusLog, ["note open"]);
+});
+
+test("focusAfterLeaving falls back to the list's heading or quick add when the last row goes", () => {
+  focusLog = [];
+  const [milk] = rowsOf(new FakeRow("milk"));
+  document.activeElement = milk.controls[0];
+  assert.equal(focusAfterLeaving(milk, heading), heading);
+  assert.deepEqual(focusLog, ["heading"]);
+});
+
+test("focusAfterLeaving does nothing when focus is elsewhere", () => {
+  focusLog = [];
+  const [milk] = rowsOf(new FakeRow("milk"), new FakeRow("eggs"));
+  document.activeElement = heading;
+  assert.equal(focusAfterLeaving(milk, heading), null);
+  assert.deepEqual(focusLog, []);
+});
+
+test("nextInPlace says where a dialog's focus goes when its opener's row has gone, without moving focus", () => {
+  focusLog = [];
+  const [, card] = rowsOf(new FakeRow("first", { controls: ["open"] }), new FakeRow("card", { controls: ["open"] }));
+  assert.equal(nextInPlace(card, card.controls[0], heading).name, "first open");
+  assert.deepEqual(focusLog, []);
+});
+
+test("toastTimer with keep never ends the toast and drops the countdown (#129)", (t) => {
+  t.mock.timers.enable({ apis: ["setTimeout", "Date"] });
+  const toast = new FakeNode();
+  let ended = 0;
+  toastTimer(toast, () => ended++, { keep: true });
+  t.mock.timers.tick(TOAST_MS * 10);
+  assert.equal(ended, 0);
+  assert.equal(toast.classList.contains("ls-toast--kept"), true);
 });

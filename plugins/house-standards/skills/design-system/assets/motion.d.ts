@@ -66,8 +66,14 @@ export declare const TOAST_MS: number;
 /** Places a control's span.ls-marker on its current option (ls-segmented, ls-tabs), measured in the control's own coordinates. Slides over motion-base, starting two animation frames later; jumps at once the first time and when `animate` is false. */
 export declare function placeMarker(marker: HTMLElement, current: Element | null, options?: { animate?: boolean }): void;
 
-/** Calls `onTimeout` after TOAST_MS, holding the timer and the countdown line (ls-toast--held) while a mouse is over the toast or focus is inside. Returns a stop function. */
-export declare function toastTimer(toast: HTMLElement, onTimeout: () => void): () => void;
+/** Calls `onTimeout` after TOAST_MS, holding the timer and the countdown line (ls-toast--held) while a mouse is over the toast or focus is inside. With `keep` it never times out (ls-toast--kept). Returns a stop function. */
+export declare function toastTimer(toast: HTMLElement, onTimeout: () => void, options?: { keep?: boolean }): () => void;
+
+/** The element that takes `control`'s place when `row` leaves: the same control on the next staying row, else the previous one, else `fallback`. */
+export declare function nextInPlace(row: Element, control: Element | null, fallback?: HTMLElement | null): HTMLElement | null;
+
+/** If focus is inside a leaving row, moves it to nextInPlace(row, focused, fallback). Call before the row goes inert. Returns the element focused. */
+export declare function focusAfterLeaving(row: Element, fallback?: HTMLElement | null): HTMLElement | null;
 
 /** Fades a list's first six rows in motion-stagger apart (ls-stagger) on its first render with data, and takes the class off once they land. */
 export declare function staggerIn(list: Element): Promise<void>;

@@ -384,6 +384,7 @@ For a long or searched list, or options that need more than a name, a button in 
 Each device can follow the OS theme or keep its own (decided 8 November, #50). The setting is an `ls-segmented` with three options, Match device, Light and Dark, with "Saved on this device only." as its help. It applies at once, with no Save. Apply it through `switchTheme(() => (root.dataset.theme = theme))` from `@jameswilson1996/ui-tokens/motion.js`, so the window crossfades over `motion-base` (#109); a change of the OS theme while the app is open goes through it too.
 
 - The choice lives in `localStorage` on the device, never on the server. Match device stores nothing.
+- Below it, in the same card, an `ls-switch` "Keep messages until I close them", with the help "Messages with Undo stay until you close them." (#129). It saves on change to `localStorage` (`ls-keep-toasts`), and the toast region passes `{ keep: true }` to `toastTimer` while it is on (Toast).
 - The inline script in `<head>` reads it before first paint, so the page never flashes the wrong theme, and sets `theme-color` to match. It goes after the `tokens.css` link. Match device follows the OS live, while the page is open.
 
 ```html
@@ -528,6 +529,8 @@ Confirms that a command worked, with at most one action, usually Undo: "Netflix 
 - Text: what changed, past tense, naming the item ("Council tax marked paid", "3 items moved to Bought"). One line where it fits; it wraps on a phone.
 - Action: one verb ("Undo", "View"). Undo sends the inverse command to the backend; the UI never restores state by itself. Never put a destructive action in a toast.
 - Timing: `TOAST_MS` (6 seconds, the `motion-toast` token), held while a mouse is over the toast or focus is inside it, so it can be read and reached, then running on with the time left. Use `toastTimer(toast, dismiss)` from `@jameswilson1996/ui-tokens/motion.js`: it holds the timer and the countdown line together and returns a stop function.
+- Reaching the action (#129): the region sits at the end of `body`, too far to Tab or swipe to in 6 seconds, so the action has a key. `z` runs the current toast's Undo from anywhere on the page, and moves focus to any other action ("View"), which holds the toast (Keyboard). Undo carries `aria-keyshortcuts="z"`, and the toast's text ends with `span.ls-sr-only` " Press Z to undo." (" Press Z to go to View." for another action), so a screen reader hears the way to it when the toast is announced.
+- Keeping toasts (#129, WCAG 2.2.1): Settings › This device has a switch, "Keep messages until I close them", saved on the device like Appearance. When it is on, pass `{ keep: true }` to `toastTimer`: the toast never times out and shows no countdown (`ls-toast--kept`), and it gets a close button, `button.ls-toast__close` with `aria-label="Close"` and a 16px Lucide `x`, after the action. It still goes when the next toast replaces it.
 - Countdown (#107): a toast with an action shows a 2px `toast-action` hairline along its bottom edge that empties over its 6 seconds, so it shows how long Undo stays. It holds with the toast (`ls-toast--held`, set by `toastTimer`). Under reduced motion it empties in six steps, one a second. Escape dismisses it when focus is inside. Errors from a form are an `ls-alert` or a field error, not a toast; a one-tap action that failed gets a toast with Try again in place of its success toast (see Loading and errors).
 - Position: `space-5` above the bottom edge plus the safe area. At 640px and below, when the page has an `ls-tabbar`, it sits above the bar. It is `toast-width` (440px) at most and the viewport width less `overlay-margin` on each side.
 - Colours: `toast` with `on-toast` text and `toast-action` for the button. The fill is darker than the page in light and lighter in dark, so it stands out over any surface.
@@ -556,6 +559,12 @@ export function showToast(region: HTMLElement, text: string, action?: { label: s
     button.type = "button";
     button.className = "ls-toast__action";
     button.textContent = action.label;
+    // The z shortcut runs Undo; any other action is focused by it instead (Keyboard).
+    if (action.label === "Undo") button.setAttribute("aria-keyshortcuts", "z");
+    const hint = document.createElement("span");
+    hint.className = "ls-sr-only";
+    hint.textContent = action.label === "Undo" ? " Press Z to undo." : ` Press Z to go to ${action.label}.`;
+    p.append(hint);
     button.addEventListener("click", () => { action.run(); dismiss(); });
     toast.append(button);
   }
@@ -572,8 +581,9 @@ Example markup:
 
 ```html
 <div class="ls-stack">
-<div class="ls-toast"><p class="ls-toast__text">Netflix marked paid</p><button class="ls-toast__action" type="button">Undo</button></div>
-<div class="ls-toast"><p class="ls-toast__text">3 items moved to Bought</p><button class="ls-toast__action" type="button">Undo</button></div>
+<div class="ls-toast"><p class="ls-toast__text">Netflix marked paid<span class="ls-sr-only"> Press Z to undo.</span></p><button class="ls-toast__action" type="button" aria-keyshortcuts="z">Undo</button></div>
+<div class="ls-toast"><p class="ls-toast__text">3 items moved to Bought<span class="ls-sr-only"> Press Z to undo.</span></p><button class="ls-toast__action" type="button" aria-keyshortcuts="z">Undo</button></div>
+<div class="ls-toast ls-toast--kept"><p class="ls-toast__text">Milk removed<span class="ls-sr-only"> Press Z to undo.</span></p><button class="ls-toast__action" type="button" aria-keyshortcuts="z">Undo</button><button class="ls-toast__close" type="button" aria-label="Close"><svg aria-hidden="true" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M18 6 6 18M6 6l12 12"/></svg></button></div>
 <div class="ls-toast"><p class="ls-toast__text">Settings saved</p></div>
 </div>
 ```
@@ -688,15 +698,19 @@ Actions (decided 8 November, #23): every row shows its one main action as a visi
 - Changes from the other person (#109): mark the row they added or changed with `ls-flash` when the live update arrives, and show a toast with no action naming them ("Sam added Bread."); several at once share one toast ("Sam made 3 changes."). Changes you made on another device get no toast.
 - On a device with hover, a row whose title opens it tints `surface-sunken`. The first and last rows round to the list's corners.
 - Motion (brand book pattern 2): a ticked row gets `ls-list__row--done` at once (title struck through in `ink-muted`), then after 400ms folds away with `ls-list__row--leaving` over `motion-base`. A new row gets `ls-enter`. An amount or count that a command changed rolls with `ls-amount` (see Amounts in Motion utilities), and when the last row goes the empty state that replaces the list is `ls-empty--done`. On the list's first render with data, `staggerIn(list)` fades its first six rows in turn. Reordering uses the drag classes in Motion utilities: on touch the row lifts by its `ls-drag-handle` after a 350ms press, like a board card, so a swipe that starts on the handle still scrolls the list (`pressToLift(handle, lift)`, #149); a mouse drag starts at once. A row that moves after a command slides there (A row that moves, in Motion utilities). A toast with Undo confirms the change.
+- Focus (#128): when the row that holds focus leaves (ticked and folding, removed, or moved by a command), focus moves to the same control on the next row, else the previous row, else the list's heading or its quick add. Call `focusAfterLeaving(row, fallback)` from `motion.js` before the row goes inert or gets `ls-list__row--leaving`; focus on an inert element falls to `body`, where a screen reader loses its place.
 - Consumer provides: the rows from the API, each row's `allowedActions` deciding which main action shows.
 
 ```ts
+import { focusAfterLeaving } from "@jameswilson1996/ui-tokens/motion.js";
+
 const FOLD_DELAY_MS = 400;
 
 // Marks a ticked row at once, then folds it away; removeRow drops it from the list's state.
-export function foldRow(row: HTMLElement, removeRow: () => void) {
+export function foldRow(row: HTMLElement, removeRow: () => void, quickAdd: HTMLElement) {
   row.classList.add("ls-list__row--done");
   setTimeout(() => {
+    focusAfterLeaving(row, quickAdd); // before the fold, which makes the row inert
     row.style.height = `${row.offsetHeight}px`; // a px start height, so the fold animates in every browser
     row.classList.add("ls-list__row--leaving");
     row.addEventListener("animationend", removeRow, { once: true });
@@ -1350,6 +1364,7 @@ A modal window over the current page. Record details (a bill, a transaction) and
 - Open state lives in the URL as a search param (`?bill=<id>`, Zod-validated), so a reload or a shared link reopens it. Opening pushes a history entry, and Back closes the dialog.
 - Escape, a click on the backdrop, the close button and Back all close it. The first three fire the dialog's `close` event. If the app opened the dialog by pushing a history entry (marked in history state), the `close` handler calls `history.back()` to pop that entry. Only when the dialog opened from a deep link or a reload, with no such state, does the handler replace the URL without the param. Either way history ends as it was before the dialog opened; pushing or replacing a URL after an in-app open leaves a duplicate entry, so Back returns to the same page. Set `closedby="any"` for the backdrop click. Where the browser lacks `closedby`, close the dialog when a click's target is the dialog element itself; the dialog has no padding, so that target is always the backdrop.
 - Focus: `showModal()` makes the rest of the page inert, so Tab stays inside the dialog. Focus moves to the first focusable element (the close button) or to the element with `autofocus`; put `autofocus` on the first field of a form. On close the browser returns focus to the element that opened the dialog. When it opened from a link with no trigger on the page, move focus to the page's `h1`.
+- When the opener has gone by the time the dialog closes (#128), such as a row the dialog's Remove deleted or a card its Move to sent to another column, focus moves to the same control on the row that took its place, else the page's `h1`. Before the command's change removes the row, keep `nextInPlace(row, opener, h1)` from `motion.js`, and focus it on `close` when `opener.isConnected` is false.
 - One dialog at a time. A popover inside a dialog is fine.
 - Motion is built in: the dialog rises 8px and fades in over `motion-base` and the backdrop fades with it; at 640px and below it, and a sheet, rise from the bottom edge over `motion-travel` while the backdrop fades. Closing is the reverse and quicker (decided 8 November, #54): the dialog fades and drops 8px over `motion-quick` with `ease-exit`, and at 640px and below it slides off the bottom edge over `motion-base`. The bundle holds the dialog in the top layer until the fade ends (`overlay` with `transition-behavior: allow-discrete`); browsers without `overlay` close at once. The `close` event fires at the start, so URL and focus handling don't wait for the motion.
 - Opened from a board card or a list row, the dialog grows out of it over `motion-travel` and shrinks back into it on close (#107). See Opening from a row in Motion utilities.
@@ -1693,16 +1708,18 @@ A command sent with `If-Match` comes back `409` when someone saved the same thin
 
 ## Keyboard
 
-Three shortcuts on every page (decided 25 November, #109), each with a visible control too:
+Four shortcuts on every page (decided 25 November, #109; `z` added for #129), each with a visible control too:
 
 | Key | Does |
 | --- | --- |
 | `/` | Focuses the page's search or quick add |
 | `n` | Runs the page header's primary action ("Add bill") |
+| `z` | Runs the current toast's Undo, or moves focus to its other action ("View") |
 | `?` | Opens a dialog listing the shortcuts |
 
 - One `keydown` listener at the app root asks `shortcutFor(event)` from `@jameswilson1996/ui-tokens/keyboard.js` which action a key means. It returns null while typing in a field, inside a dialog, with Ctrl, Cmd or Alt held, on a held-down key, and when something else handled the key. Call `preventDefault()` when you act, so `/` isn't typed into the field it focuses.
 - Each page registers its search and primary action; a page without one ignores that key.
+- `z` belongs to the app root, beside the toast region: on `"undo"`, call `toastShortcut(region)` from `keyboard.js`. It clicks the current toast's action when its `aria-keyshortcuts` is `z` (Undo), focuses any other action, and returns null when no toast on screen has one, so leave the key alone then. Like the others it is quiet while typing, so a quick add burst never undoes.
 - The primary action's tooltip shows its key ("Add bill · N"), and the search field's placeholder ends with "( / )".
 - The `?` dialog is an `ls-dialog--sm` with a `dl` of `kbd` and what each does, built from `SHORTCUT_KEYS`.
 
@@ -1876,7 +1893,7 @@ Everything that arrives with motion leaves with motion (brand book Motion patter
 2. Wait for `afterLeaving(el)` from `@jameswilson1996/ui-tokens/motion.js`. It resolves when the element's exit animations and transitions end, its `::backdrop` included, and skips endless ones such as a busy spinner inside. Under reduced motion they are 0ms, so it resolves at once.
 3. Remove the element (unmount it).
 
-URL, history and focus handling don't wait: do them on `close` as before. In React, keep the last open value in state, so the component renders until the exit ends:
+URL, history and focus handling don't wait: do them on `close` as before. An element that holds focus as it leaves passes it on first: `focusAfterLeaving(row, fallback)` for a list row or board card (List), and `nextInPlace` for a dialog whose opener has gone (Dialog). In React, keep the last open value in state, so the component renders until the exit ends:
 
 ```tsx
 import { afterLeaving } from "@jameswilson1996/ui-tokens/motion.js";

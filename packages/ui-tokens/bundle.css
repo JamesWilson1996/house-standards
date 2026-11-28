@@ -818,6 +818,9 @@ html:has(.ls-dialog:modal) { overflow: hidden; }
   font: 600 15px/22px var(--font-sans); color: var(--toast-action); cursor: pointer; }
 @media (hover: hover) { .ls-toast__action:hover { text-decoration: underline; text-underline-offset: 2px; } }
 .ls-toast--leaving { animation: ls-leave var(--motion-quick) var(--ease-exit) forwards; }
+/* A kept toast (#129) has no time limit, so it closes by its own button. */
+.ls-toast__close { flex: none; display: inline-flex; align-items: center; justify-content: center; width: 44px; height: 44px; margin-left: calc(var(--space-2) * -1);
+  padding: 0; border: 0; border-radius: var(--radius-md); background: transparent; color: var(--on-toast); cursor: pointer; }
 /* On a phone with a bottom tab bar, the toast sits just above the bar. */
 @media (max-width: 640px) {
   :root:has(.ls-tabbar) .ls-toasts { bottom: calc(var(--tabbar-height) + env(safe-area-inset-bottom) + var(--space-2)); }
@@ -1005,6 +1008,7 @@ html:active-view-transition-type(ls-launch)::view-transition-old(ls-page) { anim
 .ls-toast:has(.ls-toast__action)::after { content: ""; position: absolute; left: var(--radius-md); right: var(--radius-md); bottom: 0; height: 2px;
   border-radius: var(--radius-pill); background: var(--toast-action); transform-origin: 0 0; animation: ls-countdown var(--motion-toast) linear forwards; }
 .ls-toast:is(.ls-toast--held, .ls-toast--leaving)::after { animation-play-state: paused; }
+.ls-toast--kept::after { display: none; }
 @media (prefers-reduced-motion: reduce) {
   .ls-toast::after { animation-timing-function: steps(6, end); }
 }

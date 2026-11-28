@@ -272,6 +272,7 @@ export const TOAST_MS = 6000;
 
 const MARKER_PLACED = "ls-marker--placed";
 const TOAST_HELD = "ls-toast--held";
+const TOAST_KEPT = "ls-toast--kept";
 const STAGGER = "ls-stagger";
 const ORIGIN_NAME = "ls-origin";
 const ORIGIN_OPEN = "ls-origin";
@@ -346,9 +347,14 @@ export function placeMarker(marker, current, { animate = true } = {}) {
 /**
  * Ends a toast after TOAST_MS by calling `onTimeout`. While a mouse is over it or focus is inside, the timer and the countdown line
  * hold (ls-toast--held), then run on with the time left. A finger doesn't hold it, since a touch has no hover to end.
+ * With `keep` (the person's "Keep messages until I close them" setting, #129) it never times out and shows no countdown (ls-toast--kept).
  * Returns a function that stops the timer, for a toast that is replaced or dismissed.
  */
-export function toastTimer(toast, onTimeout) {
+export function toastTimer(toast, onTimeout, { keep = false } = {}) {
+  if (keep) {
+    toast.classList.add(TOAST_KEPT);
+    return () => {};
+  }
   let left = TOAST_MS;
   let started = 0;
   let timer = 0;
@@ -456,6 +462,44 @@ export function closeTo(origin, close, dialog) {
   if (!el || !canGrowFrom(origin)) return Promise.resolve(close()).then(() => undefined);
   return growBetween(ORIGIN_CLOSE, el, () => (origin.isConnected ? origin : null), close);
 }
+// Controls a person can be on in a row, in the row's order: the "same control" on the next row is the one at the same place.
+const FOCUSABLE = 'a[href], button:not(:disabled), input:not(:disabled), select:not(:disabled), textarea:not(:disabled), [tabindex]:not([tabindex="-1"])';
+const LEAVING_ROW = ".ls-list__row--leaving, .ls-leave, [inert]";
+
+const stayingRow = (row) => row && !row.matches?.(LEAVING_ROW);
+const sameControlIn = (row, at) => {
+  const controls = [...row.querySelectorAll(FOCUSABLE)];
+  return controls[Math.min(at, controls.length - 1)] ?? null;
+};
+
+/**
+ * The element that takes `control`'s place when `row` leaves its list (#128): the same control on the next row that stays, else on the
+ * previous one, else `fallback` (the list's heading or its quick add). For a dialog whose opener is in a row that a command removes,
+ * keep this before the row goes and focus it once the dialog has closed; with no fallback, pass the page's h1.
+ */
+export function nextInPlace(row, control, fallback = null) {
+  const at = Math.max(0, [...row.querySelectorAll(FOCUSABLE)].indexOf(control));
+  for (const step of ["nextElementSibling", "previousElementSibling"]) {
+    let other = row[step];
+    while (other && !stayingRow(other)) other = other[step];
+    const target = other && sameControlIn(other, at);
+    if (target) return target;
+  }
+  return fallback;
+}
+
+/**
+ * Moves focus off a row that is leaving (ticked and folding, removed, or moved to another column), if focus is inside it (#128). Call it
+ * before the row goes inert or leaves, since focus on an inert element falls to body. Returns the element focused, or null.
+ */
+export function focusAfterLeaving(row, fallback = null) {
+  const active = document.activeElement;
+  if (!active || active === row || !row.contains(active)) return null;
+  const target = nextInPlace(row, active, fallback);
+  target?.focus();
+  return target ?? null;
+}
+
 /** The motion-flash token in ms: how long ls-flash marks a row, and how long a button says it's done. A test keeps it equal to tokens.json. */
 export const MOTION_FLASH_MS = 1200;
 /** The buzz when an item is ticked or a list is finished, where the device supports vibration. */
