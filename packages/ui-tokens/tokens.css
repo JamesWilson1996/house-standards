@@ -227,6 +227,7 @@
   --radius-md: 10px;
   --radius-lg: 16px;
   --radius-pill: 999px;
+  --focus-ring-width: 2px;
   --dialog-sm: 400px;
   --dialog-md: 560px;
   --dialog-lg: 800px;
@@ -267,6 +268,28 @@
     --motion-travel: 0ms;
     --motion-stagger: 0ms;
     --motion-launch: 0ms;
+  }
+}
+
+@media (prefers-contrast: more) {
+  :root, [data-theme="light"] {
+    --line: var(--line-strong);
+    --ink-muted: var(--mist-700);
+    --chart-grid: var(--mist-300);
+    --focus-ring-width: 3px;
+  }
+  [data-theme="dark"] {
+    --line: var(--line-strong);
+    --ink-muted: var(--mist-300);
+    --chart-grid: var(--mist-700);
+  }
+}
+
+@media (prefers-contrast: more) and (prefers-color-scheme: dark) {
+  :root:not([data-theme]) {
+    --line: var(--line-strong);
+    --ink-muted: var(--mist-300);
+    --chart-grid: var(--mist-700);
   }
 }
 

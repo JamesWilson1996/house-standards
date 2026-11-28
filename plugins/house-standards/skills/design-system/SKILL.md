@@ -18,7 +18,7 @@ Hard rules:
 - No raw hex, rgb or named colours in app code; only `var(--token)` or Tailwind classes mapped to tokens.
 - Every screen must work in both `data-theme="light"` and `data-theme="dark"`; text on a fill always uses its `on-*` token.
 - Status is never colour alone: pair it with a word or a Lucide icon.
-- Keep the 2px `focus-ring` outline on every interactive element.
+- Keep the `focus-ring` outline, `var(--focus-ring-width)` wide (2px, 3px under `prefers-contrast: more`), on every interactive element.
 - Every state must survive forced colours (Windows High Contrast): a fill or shadow alone is lost, so chosen, current and progress states get a system-colour rule in the bundle's forced-colours block.
 - The frame is the App shell in `reference/components.md`: `ls-app` with the sidebar and a left-aligned `ls-main` capped at `content-width`, a skip link, the head (viewport, `theme-color`, icons from `appIcons()`, manifest), the mark and name as `ls-brand` at the sidebar's head, and after each navigation a "Page · App" title and focus on the `h1`.
 - The installed app opens on the Launch in `reference/components.md`: `ls-launch` written in `index.html`, the mark growing from its stem, handed over to the first page by `endLaunch()` from `motion.js`. The manifest's `background_color` is the light `--bg`; no iOS startup images.

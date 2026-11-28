@@ -26,6 +26,20 @@ const motionTokens = tokens.motion?.tokens ?? [];
 const staticFamilies = [...tokens.spacing.tokens, ...tokens.radius.tokens, ...(tokens.size?.tokens ?? []), ...motionTokens];
 // Durations people can switch off: the OS reduced-motion setting replaces them with their reducedMotion value.
 const reducedMotion = motionTokens.filter((t) => t.reducedMotion !== undefined);
+// Values for a reader who asks the system for more contrast (#119): stronger hairlines, darker muted text and gridlines, a wider ring.
+const raised = [...themedFamilies, ...staticFamilies].filter((t) => t.moreContrast !== undefined);
+const declareRaised = (list, theme, indent) =>
+  list.map((t) => `${indent}--${t.name}: ${resolve(t.moreContrast, theme)};`).join("\n");
+const moreContrast = raised.length
+  ? [
+      `@media (prefers-contrast: more) {\n  :root, [data-theme="${primaryTheme}"] {\n${declareRaised(raised, primaryTheme, "    ")}\n  }\n${otherThemes
+        .map((theme) => `  [data-theme="${theme}"] {\n${declareRaised(raised.filter(isThemed), theme, "    ")}\n  }`)
+        .join("\n")}\n}`,
+      ...otherThemes
+        .filter((theme) => theme === OS_DARK_THEME)
+        .map((theme) => `@media (prefers-contrast: more) and (prefers-color-scheme: ${theme}) {\n  :root:not([data-theme]) {\n${declareRaised(raised.filter(isThemed), theme, "    ")}\n  }\n}`),
+    ]
+  : [];
 const fontVars = Object.entries(tokens.type.families).map(([key, stack]) => `  --font-${key}: ${stack};`);
 const typeClasses = tokens.type.groups.flatMap((group) =>
   group.styles.map((style) => {
@@ -53,6 +67,7 @@ const css = [
   ...(reducedMotion.length
     ? [`@media (prefers-reduced-motion: reduce) {\n  :root {\n${reducedMotion.map((t) => `    --${t.name}: ${t.reducedMotion};`).join("\n")}\n  }\n}`]
     : []),
+  ...moreContrast,
   typeClasses.join("\n"),
   "",
 ].join("\n\n");
