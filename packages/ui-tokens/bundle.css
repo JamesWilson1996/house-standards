@@ -5,9 +5,9 @@
 :root, [data-theme="light"] { color-scheme: light; }
 [data-theme="dark"] { color-scheme: dark; } /* native selects, date pickers and scrollbars follow the theme */
 @media (prefers-color-scheme: dark) { :root:not([data-theme]) { color-scheme: dark; } } /* before data-theme is set, as tokens.css does */
-body { margin: 0; background: var(--bg); color: var(--ink); font-family: var(--font-sans); font-size: 15px; line-height: 22px; -webkit-font-smoothing: antialiased; }
+body { margin: 0; background: var(--bg); color: var(--ink); font-family: var(--font-sans); font-size: 0.9375rem; line-height: 1.375rem; -webkit-font-smoothing: antialiased; }
 a { color: var(--link); text-underline-offset: 2px; }
-code, kbd { font-family: var(--font-mono); font-size: 13px; background: var(--surface-sunken); border-radius: var(--radius-sm); padding: 1px 6px; }
+code, kbd { font-family: var(--font-mono); font-size: 0.8125rem; background: var(--surface-sunken); border-radius: var(--radius-sm); padding: 1px 6px; }
 :focus-visible { outline: var(--focus-ring-width) solid var(--focus-ring); outline-offset: 2px; }
 
 /* layout helpers used by previews and apps */
@@ -22,7 +22,7 @@ code, kbd { font-family: var(--font-mono); font-size: 13px; background: var(--su
 
 /* ---------- Button ---------- */
 .ls-btn { display: inline-flex; align-items: center; justify-content: center; gap: var(--space-2); height: 36px; padding: 0 var(--space-4);
-  font: 600 13px/16px var(--font-sans); text-decoration: none; border-radius: var(--radius-md); border: 1px solid transparent; cursor: pointer;
+  font: 600 0.8125rem/1rem var(--font-sans); text-decoration: none; border-radius: var(--radius-md); border: 1px solid transparent; cursor: pointer;
   background: var(--surface); color: var(--ink); border-color: var(--line-strong);
   transition: background-color var(--motion-quick) ease, border-color var(--motion-quick) ease, color var(--motion-quick) ease, scale var(--motion-base) var(--ease-enter); }
 @media (hover: hover) { .ls-btn:hover { background: var(--surface-sunken); } }
@@ -64,14 +64,14 @@ code, kbd { font-family: var(--font-mono); font-size: 13px; background: var(--su
 .ls-field__row { display: flex; align-items: flex-start; gap: var(--space-2); }
 .ls-field__row > :is(.ls-input, .ls-select, .ls-file, .ls-combobox) { flex: 1; min-width: 0; }
 .ls-field__row > .ls-btn { flex: none; }
-.ls-label { font: 600 13px/16px var(--font-sans); color: var(--ink); }
-.ls-input, .ls-select, .ls-textarea { height: 36px; padding: 0 var(--space-3); font: 400 15px/22px var(--font-sans); color: var(--ink);
+.ls-label { font: 600 0.8125rem/1rem var(--font-sans); color: var(--ink); }
+.ls-input, .ls-select, .ls-textarea { height: 36px; padding: 0 var(--space-3); font: 400 0.9375rem/1.375rem var(--font-sans); color: var(--ink);
   background: var(--surface); border: 1px solid var(--line-strong); border-radius: var(--radius-md); }
 .ls-textarea { height: auto; min-height: 88px; padding: var(--space-2) var(--space-3); resize: vertical; }
 .ls-input::placeholder, .ls-textarea::placeholder { color: var(--ink-muted); }
 .ls-input:focus-visible, .ls-select:focus-visible, .ls-textarea:focus-visible { outline: var(--focus-ring-width) solid var(--focus-ring); outline-offset: 1px; border-color: var(--accent); }
 .ls-input:disabled, .ls-select:disabled, .ls-textarea:disabled { background: var(--surface-sunken); color: var(--ink-muted); cursor: not-allowed; }
-.ls-help { margin: 0; font: 400 13px/18px var(--font-sans); color: var(--ink-muted); }
+.ls-help { margin: 0; font: 400 0.8125rem/1.125rem var(--font-sans); color: var(--ink-muted); }
 .ls-field[data-invalid] :is(.ls-input, .ls-select, .ls-textarea) { border-color: var(--danger); }
 .ls-field[data-invalid] .ls-help { color: var(--danger-ink); }
 /* "(optional)" after a label; required fields carry no mark. */
@@ -86,7 +86,7 @@ code, kbd { font-family: var(--font-mono); font-size: 13px; background: var(--su
   .ls-select::picker(select) { margin-block: var(--space-1); padding: var(--space-1); color: var(--ink); background: var(--surface); border: 1px solid var(--line);
     border-radius: var(--radius-md); box-shadow: var(--shadow-md); }
   .ls-select:open::picker(select) { animation: ls-rise var(--motion-base) var(--ease-enter); }
-  .ls-select option { display: flex; align-items: center; gap: var(--space-2); min-height: 36px; padding: 0 var(--space-3); border-radius: var(--radius-sm); font: 500 15px/22px var(--font-sans); }
+  .ls-select option { display: flex; align-items: center; gap: var(--space-2); min-height: 36px; padding: 0 var(--space-3); border-radius: var(--radius-sm); font: 500 0.9375rem/1.375rem var(--font-sans); }
   .ls-select option:checked { font-weight: 600; }
   .ls-select option:focus-visible { background: var(--accent-soft); color: var(--on-accent-soft); outline: none; }
   @media (hover: hover) { .ls-select option:hover { background: var(--accent-soft); color: var(--on-accent-soft); } }
@@ -94,7 +94,7 @@ code, kbd { font-family: var(--font-mono); font-size: 13px; background: var(--su
   .ls-select option:disabled { color: var(--on-disabled); }
   /* Touch: 44px rows with 16px text, like every other target on a phone. */
   @media (max-width: 640px), (pointer: coarse) {
-    .ls-select option { min-height: 44px; font-size: 16px; }
+    .ls-select option { min-height: 44px; font-size: 1rem; }
   }
 }
 
@@ -112,7 +112,7 @@ code, kbd { font-family: var(--font-mono); font-size: 13px; background: var(--su
 .ls-popover--listbox { min-width: var(--ls-combobox-width, 220px); max-height: min(var(--listbox-height), calc(100vh - 2 * var(--overlay-margin))); overflow-y: auto; padding: var(--space-1); overscroll-behavior: contain; }
 .ls-combobox__list { margin: 0; padding: 0; list-style: none; }
 .ls-combobox__option { display: flex; align-items: center; gap: var(--space-2); min-height: 36px; padding: 0 var(--space-3); border-radius: var(--radius-sm);
-  font: 500 15px/22px var(--font-sans); color: var(--ink); cursor: pointer; scroll-margin-block: var(--space-1); }
+  font: 500 0.9375rem/1.375rem var(--font-sans); color: var(--ink); cursor: pointer; scroll-margin-block: var(--space-1); }
 .ls-combobox__option svg { flex: none; width: 16px; height: 16px; }
 /* aria-selected marks the active row, as the WAI-ARIA combobox pattern sets it; data-current marks the field's value, with a tick. */
 .ls-combobox__option[aria-selected="true"] { background: var(--accent-soft); color: var(--on-accent-soft); }
@@ -122,18 +122,18 @@ code, kbd { font-family: var(--font-mono); font-size: 13px; background: var(--su
 .ls-combobox__option[aria-selected="true"] .ls-combobox__tick { color: inherit; }
 .ls-combobox__option--add { color: var(--link); }
 .ls-combobox__option--add + .ls-combobox__option, .ls-combobox__option + .ls-combobox__option--add { margin-top: var(--space-1); }
-.ls-combobox__empty { margin: 0; padding: var(--space-2) var(--space-3); font: 400 13px/18px var(--font-sans); color: var(--ink-muted); }
+.ls-combobox__empty { margin: 0; padding: var(--space-2) var(--space-3); font: 400 0.8125rem/1.125rem var(--font-sans); color: var(--ink-muted); }
 @supports (position-area: block-end) {
   .ls-popover--listbox { min-width: anchor-size(width); }
 }
 /* Touch: 44px rows with 16px text, like a select's open list. */
 @media (max-width: 640px), (pointer: coarse) {
-  .ls-combobox__option { min-height: 44px; font-size: 16px; }
+  .ls-combobox__option { min-height: 44px; font-size: 1rem; }
 }
 
 /* ---------- File picker (native input, themed picker button) ---------- */
-.ls-file { min-height: 36px; font: 400 13px/18px var(--font-sans); color: var(--ink-muted); cursor: pointer; }
-.ls-file::file-selector-button { height: 36px; margin-right: var(--space-3); padding: 0 var(--space-4); font: 600 13px/16px var(--font-sans); color: var(--ink);
+.ls-file { min-height: 36px; font: 400 0.8125rem/1.125rem var(--font-sans); color: var(--ink-muted); cursor: pointer; }
+.ls-file::file-selector-button { height: 36px; margin-right: var(--space-3); padding: 0 var(--space-4); font: 600 0.8125rem/1rem var(--font-sans); color: var(--ink);
   background: var(--surface); border: 1px solid var(--line-strong); border-radius: var(--radius-md); cursor: pointer; transition: background-color var(--motion-quick) ease; }
 @media (hover: hover) { .ls-file:hover::file-selector-button { background: var(--surface-sunken); } }
 .ls-file:focus-visible { outline: var(--focus-ring-width) solid var(--focus-ring); outline-offset: 2px; border-radius: var(--radius-md); }
@@ -145,16 +145,16 @@ code, kbd { font-family: var(--font-mono); font-size: 13px; background: var(--su
 .ls-form, .ls-form__section { display: flex; flex-direction: column; gap: var(--form-field-gap); }
 .ls-form { margin: 0; }
 .ls-form__section + .ls-form__section { margin-top: calc(var(--form-section-gap) - var(--form-field-gap)); }
-.ls-form__title { margin: 0; font: 600 15px/22px var(--font-sans); color: var(--ink); }
+.ls-form__title { margin: 0; font: 600 0.9375rem/1.375rem var(--font-sans); color: var(--ink); }
 .ls-form__actions { display: flex; flex-wrap: wrap; align-items: center; gap: var(--space-2); margin-top: calc(var(--form-actions-gap) - var(--form-field-gap)); }
 
 /* ---------- Money (an amount input with its currency, and amounts in text) ---------- */
 /* The box is the wrapper, so the currency sits inside the field and focus shows on the whole box. */
 .ls-money { display: flex; align-items: center; height: 36px; background: var(--surface); border: 1px solid var(--line-strong); border-radius: var(--radius-md); color: var(--ink); }
 .ls-money:has(.ls-money__input:focus-visible) { outline: var(--focus-ring-width) solid var(--focus-ring); outline-offset: 1px; border-color: var(--accent); }
-.ls-money__currency { flex: none; padding-left: var(--space-3); font: 400 15px/22px var(--font-sans); color: var(--ink-muted); }
+.ls-money__currency { flex: none; padding-left: var(--space-3); font: 400 0.9375rem/1.375rem var(--font-sans); color: var(--ink-muted); }
 .ls-money__input { flex: 1; min-width: 0; height: 100%; padding: 0 var(--space-3) 0 var(--space-1); border: 0; border-radius: inherit; background: transparent;
-  font: 400 15px/22px var(--font-sans); font-variant-numeric: tabular-nums; color: inherit; }
+  font: 400 0.9375rem/1.375rem var(--font-sans); font-variant-numeric: tabular-nums; color: inherit; }
 .ls-money__input:focus-visible { outline: none; }
 .ls-money__input::placeholder { color: var(--ink-muted); }
 .ls-money:has(.ls-money__input:disabled) { background: var(--surface-sunken); color: var(--ink-muted); }
@@ -166,7 +166,7 @@ code, kbd { font-family: var(--font-mono); font-size: 13px; background: var(--su
 /* ---------- Touch (phones and touch screens: 44px targets, and 16px field text so iOS doesn't zoom on focus) ---------- */
 @media (max-width: 640px), (pointer: coarse) {
   .ls-btn:not(.ls-btn--sm), .ls-input, .ls-select, .ls-money { height: 44px; }
-  .ls-input, .ls-select, .ls-textarea, .ls-money__input, .ls-money__currency { font-size: 16px; }
+  .ls-input, .ls-select, .ls-textarea, .ls-money__input, .ls-money__currency { font-size: 1rem; }
   .ls-file, .ls-file::file-selector-button { min-height: 44px; }
   /* A small button stays 28px to the eye, with a 44px hit area. */
   .ls-btn--sm { position: relative; }
@@ -175,7 +175,7 @@ code, kbd { font-family: var(--font-mono); font-size: 13px; background: var(--su
 }
 
 /* ---------- Checkbox & Switch ---------- */
-.ls-check { display: inline-flex; align-items: center; gap: var(--space-2); font-size: 15px; cursor: pointer; }
+.ls-check { display: inline-flex; align-items: center; gap: var(--space-2); font-size: 0.9375rem; cursor: pointer; }
 .ls-check input { appearance: none; width: 18px; height: 18px; margin: 0; border: 1.5px solid var(--line-strong); border-radius: var(--radius-sm); background: var(--surface); display: grid; place-content: center; cursor: pointer;
   transition: background-color var(--motion-quick) ease, border-color var(--motion-quick) ease; }
 .ls-check input:checked { background: var(--accent); border-color: var(--accent); }
@@ -186,7 +186,7 @@ code, kbd { font-family: var(--font-mono); font-size: 13px; background: var(--su
   mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 12 10'%3E%3Cpath d='M1.5 5.5l3 3 6-7' fill='none' stroke='%23000' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E") center / contain no-repeat;
   clip-path: inset(0 100% 0 0); transition: clip-path var(--motion-quick) var(--ease-exit); }
 .ls-check input[type="checkbox"]:checked::after { clip-path: inset(0); transition: clip-path var(--motion-base) var(--ease-enter); }
-.ls-switch { display: inline-flex; align-items: center; gap: var(--space-2); font-size: 15px; cursor: pointer; }
+.ls-switch { display: inline-flex; align-items: center; gap: var(--space-2); font-size: 0.9375rem; cursor: pointer; }
 .ls-switch input { appearance: none; width: 36px; height: 20px; margin: 0; border-radius: var(--radius-pill); background: var(--surface-sunken); border: 1.5px solid var(--line-strong); position: relative; cursor: pointer; transition: background-color var(--motion-base) ease; }
 .ls-switch input::after { content: ""; position: absolute; top: 2px; left: 2px; width: 13px; height: 13px; border-radius: var(--radius-pill); background: var(--line-strong); transition: transform var(--motion-base) var(--ease-enter); }
 .ls-switch input:checked { background: var(--accent); border-color: var(--accent); }
@@ -200,7 +200,7 @@ code, kbd { font-family: var(--font-mono); font-size: 13px; background: var(--su
 .ls-segmented { position: relative; display: inline-flex; max-width: 100%; height: 36px; padding: 2px; gap: 2px; background: var(--surface); border: 1px solid var(--line-strong); border-radius: var(--radius-md); }
 .ls-field > .ls-segmented { align-self: flex-start; }
 .ls-segmented__option { position: relative; flex: 1 1 0; min-width: 0; display: inline-flex; align-items: center; justify-content: center; padding: 0 var(--space-3);
-  border-radius: var(--radius-sm); font: 600 13px/16px var(--font-sans); color: var(--ink); white-space: nowrap; cursor: pointer;
+  border-radius: var(--radius-sm); font: 600 0.8125rem/1rem var(--font-sans); color: var(--ink); white-space: nowrap; cursor: pointer;
   transition: background-color var(--motion-quick) ease, color var(--motion-quick) ease; }
 .ls-segmented__option input { position: absolute; inset: 0; width: 100%; height: 100%; margin: 0; opacity: 0; cursor: inherit; }
 .ls-segmented__option:has(input:checked) { background: var(--accent-soft); color: var(--on-accent-soft); }
@@ -216,7 +216,7 @@ code, kbd { font-family: var(--font-mono); font-size: 13px; background: var(--su
 
 /* ---------- Badge ---------- */
 .ls-badge { display: inline-flex; align-items: center; gap: var(--space-1); height: 22px; padding: 0 8px; border-radius: var(--radius-sm);
-  font: 500 12px/16px var(--font-sans); letter-spacing: .02em; background: var(--surface-sunken); color: var(--ink-muted);
+  font: 500 0.75rem/1rem var(--font-sans); letter-spacing: .02em; background: var(--surface-sunken); color: var(--ink-muted);
   white-space: nowrap; } /* one line, so the word never runs past the 22px chip in a narrow cell */
 .ls-badge--accent { background: var(--accent-soft); color: var(--on-accent-soft); }
 .ls-badge--success { background: var(--success-soft); color: var(--success-ink); }
@@ -226,7 +226,7 @@ code, kbd { font-family: var(--font-mono); font-size: 13px; background: var(--su
 .ls-badge .ls-dot { width: 6px; height: 6px; border-radius: var(--radius-pill); background: currentColor; }
 
 /* ---------- Alert ---------- */
-.ls-alert { display: flex; gap: var(--space-3); padding: var(--space-3) var(--space-4); border-radius: var(--radius-lg); font-size: 15px; line-height: 22px; }
+.ls-alert { display: flex; gap: var(--space-3); padding: var(--space-3) var(--space-4); border-radius: var(--radius-lg); font-size: 0.9375rem; line-height: 1.375rem; }
 .ls-alert svg { flex: none; width: 20px; height: 20px; margin-top: 1px; }
 .ls-alert strong { font-weight: 600; }
 .ls-alert--info { background: var(--info-soft); color: var(--info-ink); }
@@ -237,25 +237,25 @@ code, kbd { font-family: var(--font-mono); font-size: 13px; background: var(--su
 /* ---------- Stat (a labelled figure, with an optional sub-line and status) ---------- */
 .ls-stats { display: grid; grid-template-columns: repeat(auto-fit, minmax(160px, 1fr)); gap: var(--space-5); margin: 0; }
 .ls-stat { display: flex; flex-direction: column; gap: var(--space-1); min-width: 0; margin: 0; }
-.ls-stat__label { margin: 0; font: 600 13px/18px var(--font-sans); color: var(--ink-muted); }
-.ls-stat__value { display: flex; flex-wrap: wrap; align-items: center; gap: var(--space-2); margin: 0; font: 700 30px/36px var(--font-sans); font-variant-numeric: tabular-nums; color: var(--ink); }
-.ls-stat__sub { margin: 0; font: 400 13px/18px var(--font-sans); font-variant-numeric: tabular-nums; color: var(--ink-muted); }
+.ls-stat__label { margin: 0; font: 600 0.8125rem/1.125rem var(--font-sans); color: var(--ink-muted); }
+.ls-stat__value { display: flex; flex-wrap: wrap; align-items: center; gap: var(--space-2); margin: 0; font: 700 1.875rem/2.25rem var(--font-sans); font-variant-numeric: tabular-nums; color: var(--ink); }
+.ls-stat__sub { margin: 0; font: 400 0.8125rem/1.125rem var(--font-sans); font-variant-numeric: tabular-nums; color: var(--ink-muted); }
 @media (max-width: 640px) {
   .ls-stats { grid-template-columns: repeat(auto-fit, minmax(140px, 1fr)); gap: var(--space-4); }
-  .ls-stat__value { font-size: 24px; line-height: 30px; }
+  .ls-stat__value { font-size: 1.5rem; line-height: 1.875rem; }
 }
 
 /* ---------- Card ---------- */
 .ls-card { background: var(--surface); border: 1px solid var(--line); border-radius: var(--radius-lg); padding: var(--space-4); }
 .ls-card--raised { box-shadow: var(--shadow-sm); }
-.ls-card__title { margin: 0 0 var(--space-1); font: 600 17px/24px var(--font-sans); color: var(--ink); }
-.ls-card__meta { margin: 0; font-size: 13px; line-height: 18px; color: var(--ink-muted); }
+.ls-card__title { margin: 0 0 var(--space-1); font: 600 1.0625rem/1.5rem var(--font-sans); color: var(--ink); }
+.ls-card__meta { margin: 0; font-size: 0.8125rem; line-height: 1.125rem; color: var(--ink-muted); }
 .ls-card__foot { display: flex; gap: var(--space-2); margin-top: var(--space-4); padding-top: var(--space-3); border-top: 1px solid var(--line); }
 
 /* ---------- Table ---------- */
 /* relative, so an absolutely positioned child (a visually hidden header) is placed inside the scroll box, not against the page */
 .ls-table-wrap { position: relative; border: 1px solid var(--line); border-radius: var(--radius-lg); overflow: auto; background: var(--surface); }
-.ls-table { width: 100%; border-collapse: collapse; font-size: 13px; line-height: 18px; }
+.ls-table { width: 100%; border-collapse: collapse; font-size: 0.8125rem; line-height: 1.125rem; }
 .ls-table th { text-align: left; font-weight: 600; color: var(--ink-muted); background: var(--surface-sunken); padding: var(--space-2) var(--space-3); border-bottom: 1px solid var(--line); white-space: nowrap; }
 .ls-table td { padding: var(--space-3); border-bottom: 1px solid var(--line); color: var(--ink); transition: background-color var(--motion-quick) ease; }
 .ls-table tr:last-child td { border-bottom: 0; }
@@ -275,10 +275,10 @@ code, kbd { font-family: var(--font-mono); font-size: 13px; background: var(--su
 
 /* ---------- More (the next page of a long list) ---------- */
 .ls-more { display: flex; flex-direction: column; align-items: center; gap: var(--space-2); padding-block: var(--space-4); }
-.ls-more__count { margin: 0; font: 400 13px/18px var(--font-sans); font-variant-numeric: tabular-nums; color: var(--ink-muted); }
+.ls-more__count { margin: 0; font: 400 0.8125rem/1.125rem var(--font-sans); font-variant-numeric: tabular-nums; color: var(--ink-muted); }
 
 /* ---------- Avatar ---------- */
-.ls-avatar { display: inline-grid; place-items: center; flex: none; width: 32px; height: 32px; border-radius: var(--radius-pill); font: 600 13px/1 var(--font-sans);
+.ls-avatar { display: inline-grid; place-items: center; flex: none; width: 32px; height: 32px; border-radius: var(--radius-pill); font: 600 0.8125rem/1 var(--font-sans);
   background: var(--sage); color: var(--on-sage); }
 
 /* ---------- Fold (a section heading that folds its section; the board's column toggle on any heading) ---------- */
@@ -310,11 +310,11 @@ code, kbd { font-family: var(--font-mono); font-size: 13px; background: var(--su
 .ls-list__lead > .ls-check { justify-content: center; min-width: 44px; min-height: 44px; margin: calc(var(--space-2) * -1) 0 calc(var(--space-2) * -1) calc(var(--space-3) * -1); }
 .ls-list__lead > .ls-drag-handle { width: 44px; height: 44px; margin-left: calc(var(--space-3) * -1); }
 .ls-list__main { min-width: 0; display: flex; flex-direction: column; gap: 2px; }
-.ls-list__title { margin: 0; padding: 0; border: 0; background: none; font: 600 15px/22px var(--font-sans); color: var(--ink); text-align: left; text-decoration: none; overflow-wrap: anywhere; cursor: pointer; }
+.ls-list__title { margin: 0; padding: 0; border: 0; background: none; font: 600 0.9375rem/1.375rem var(--font-sans); color: var(--ink); text-align: left; text-decoration: none; overflow-wrap: anywhere; cursor: pointer; }
 @media (hover: hover) { :is(a, button).ls-list__title:hover { text-decoration: underline; text-underline-offset: 2px; } }
-.ls-list__meta { margin: 0; display: flex; flex-wrap: wrap; align-items: center; gap: var(--space-1) var(--space-2); font: 400 13px/18px var(--font-sans); color: var(--ink-muted); }
+.ls-list__meta { margin: 0; display: flex; flex-wrap: wrap; align-items: center; gap: var(--space-1) var(--space-2); font: 400 0.8125rem/1.125rem var(--font-sans); color: var(--ink-muted); }
 .ls-list__end { display: flex; align-items: center; justify-content: flex-end; gap: var(--space-2); }
-.ls-list__value { font: 500 15px/22px var(--font-sans); font-variant-numeric: tabular-nums; color: var(--ink); white-space: nowrap; }
+.ls-list__value { font: 500 0.9375rem/1.375rem var(--font-sans); font-variant-numeric: tabular-nums; color: var(--ink); white-space: nowrap; }
 .ls-list__end .ls-btn { position: relative; }
 /* Ticked: marked at once, then the app folds the row away after 400ms. */
 .ls-list__row--done .ls-list__title { color: var(--ink-muted); font-weight: 400; text-decoration: line-through; }
@@ -336,7 +336,7 @@ code, kbd { font-family: var(--font-mono); font-size: 13px; background: var(--su
 
 /* ---------- Date chip (a day in a list row) ---------- */
 .ls-date { display: inline-flex; align-items: center; justify-content: center; min-width: 56px; height: 28px; padding: 0 var(--space-2); border-radius: var(--radius-sm);
-  font: 600 13px/16px var(--font-sans); font-variant-numeric: tabular-nums; white-space: nowrap; background: var(--surface-sunken); color: var(--ink); }
+  font: 600 0.8125rem/1rem var(--font-sans); font-variant-numeric: tabular-nums; white-space: nowrap; background: var(--surface-sunken); color: var(--ink); }
 .ls-date--success { background: var(--success-soft); color: var(--success-ink); }
 .ls-date--warning { background: var(--warning-soft); color: var(--warning-ink); }
 .ls-date--danger { background: var(--danger-soft); color: var(--danger-ink); }
@@ -344,8 +344,8 @@ code, kbd { font-family: var(--font-mono); font-size: 13px; background: var(--su
 /* ---------- Progress (a native <progress> with its value in words) ---------- */
 .ls-progress { display: flex; flex-direction: column; gap: var(--space-2); min-width: 0; }
 .ls-progress__head { display: flex; flex-wrap: wrap; align-items: baseline; justify-content: space-between; gap: var(--space-1) var(--space-3); }
-.ls-progress__label { font: 600 13px/18px var(--font-sans); color: var(--ink); }
-.ls-progress__value { font: 400 13px/18px var(--font-sans); font-variant-numeric: tabular-nums; color: var(--ink-muted); }
+.ls-progress__label { font: 600 0.8125rem/1.125rem var(--font-sans); color: var(--ink); }
+.ls-progress__value { font: 400 0.8125rem/1.125rem var(--font-sans); font-variant-numeric: tabular-nums; color: var(--ink-muted); }
 /* The fill reads 3:1 or more against the track in both themes. */
 .ls-progress__bar { --ls-progress-fill: var(--accent); appearance: none; display: block; width: 100%; height: 8px; border: 0; border-radius: var(--radius-pill); overflow: hidden;
   background: var(--surface-sunken); color: var(--ls-progress-fill); }
@@ -364,8 +364,8 @@ code, kbd { font-family: var(--font-mono); font-size: 13px; background: var(--su
 .ls-progress--over .ls-progress__value { color: var(--danger-ink); }
 
 /* ---------- Tabs ---------- */
-.ls-tabs { position: relative; display: flex; gap: var(--space-1); border-bottom: 1px solid var(--line); }
-.ls-tab { appearance: none; background: none; border: 0; padding: var(--space-2) var(--space-3); margin-bottom: -1px; font: 600 13px/16px var(--font-sans);
+.ls-tabs { position: relative; display: flex; gap: var(--space-1); border-bottom: 1px solid var(--line); overflow-x: auto; scrollbar-width: none; } /* a row that outgrows its width scrolls, at any text size */
+.ls-tab { appearance: none; background: none; border: 0; padding: var(--space-2) var(--space-3); margin-bottom: -1px; font: 600 0.8125rem/1rem var(--font-sans);
   color: var(--ink-muted); text-decoration: none; /* a tab that is a link (a route per tab) loses the underline, as ls-btn does (#88) */ border-bottom: 2px solid transparent; cursor: pointer; border-radius: var(--radius-md) var(--radius-md) 0 0;
   transition: background-color var(--motion-quick) ease, color var(--motion-quick) ease; }
 @media (hover: hover) { .ls-tab:hover { color: var(--ink); background: var(--surface-sunken); } }
@@ -394,19 +394,19 @@ code, kbd { font-family: var(--font-mono); font-size: 13px; background: var(--su
    The shadow shows only with the link (#89): at rest it would reach 24px below the hidden box, onto the page. */
 .ls-skip-link { position: fixed; z-index: 50; top: var(--space-2); left: max(var(--space-2), env(safe-area-inset-left)); translate: 0 calc(-100% - var(--space-4));
   display: inline-flex; align-items: center; height: 44px; padding: 0 var(--space-4); border-radius: var(--radius-md); background: var(--accent); color: var(--on-accent);
-  font: 600 15px/22px var(--font-sans); text-decoration: none; }
+  font: 600 0.9375rem/1.375rem var(--font-sans); text-decoration: none; }
 .ls-skip-link:focus-visible { translate: none; box-shadow: var(--shadow-md); }
 /* A page's h1 takes focus after navigation (tabindex="-1"), so screen readers start there; it shows no ring for that. */
 .ls-page-header__title:focus { outline: none; }
 
 /* ---------- Brand (the mark and the app's name: the sidebar's head and the signed-out pages) ---------- */
 /* The mark is inline SVG with ls-mark-lilac and ls-mark-sage paths (MARK_LEAVES in icons.js), so it follows the theme. */
-.ls-brand { display: inline-flex; align-items: center; gap: var(--space-2); min-height: 44px; padding: 0 var(--space-1); font: 600 17px/24px var(--font-sans);
+.ls-brand { display: inline-flex; align-items: center; gap: var(--space-2); min-height: 44px; padding: 0 var(--space-1); font: 600 1.0625rem/1.5rem var(--font-sans);
   letter-spacing: -0.01em; color: var(--ink); text-decoration: none; }
 .ls-brand__mark { flex: none; width: 24px; height: 24px; }
 .ls-brand__mark .ls-mark-lilac { fill: var(--mark-lilac); }
 .ls-brand__mark .ls-mark-sage { fill: var(--mark-sage); }
-.ls-brand--lg { gap: var(--space-3); font-size: 22px; line-height: 28px; }
+.ls-brand--lg { gap: var(--space-3); font-size: 1.375rem; line-height: 1.75rem; }
 .ls-brand--lg .ls-brand__mark { width: 40px; height: 40px; }
 .ls-nav > .ls-brand { margin: 0 0 var(--space-2); padding: 0 var(--space-2); }
 @media (forced-colors: active) {
@@ -419,11 +419,11 @@ code, kbd { font-family: var(--font-mono); font-size: 13px; background: var(--su
 .ls-auth:focus { outline: none; }
 .ls-auth__panel { display: flex; flex-direction: column; align-items: center; gap: var(--space-5); width: min(100%, var(--dialog-sm)); }
 .ls-auth__panel > .ls-card { align-self: stretch; display: flex; flex-direction: column; gap: var(--space-4); padding: var(--space-5); }
-.ls-auth__title { margin: 0; font: 700 22px/28px var(--font-sans); color: var(--ink); }
+.ls-auth__title { margin: 0; font: 700 1.375rem/1.75rem var(--font-sans); color: var(--ink); }
 .ls-auth__title:focus { outline: none; }
 .ls-auth__text { margin: 0; color: var(--ink-muted); }
 .ls-auth__panel .ls-card > .ls-btn { align-self: stretch; }
-.ls-auth__foot { margin: 0; font: 400 13px/18px var(--font-sans); color: var(--ink-muted); text-align: center; }
+.ls-auth__foot { margin: 0; font: 400 0.8125rem/1.125rem var(--font-sans); color: var(--ink-muted); text-align: center; }
 
 /* ---------- Launch (the installed app opening: the mark on bg until the first page is ready, #146) ---------- */
 /* Inline in index.html, so the first paint already shows it. Only an installed app shows it; a browser tab has the browser's own loading. */
@@ -457,7 +457,7 @@ html[data-launch="again"] .ls-launch__mark path { animation: none; }
 /* ---------- Nav (app sidebar) ---------- */
 .ls-nav { display: flex; flex-direction: column; gap: 2px; padding: var(--space-2); background: var(--surface-sunken); border-radius: var(--radius-lg); width: var(--nav-width); }
 .ls-nav__item { display: flex; align-items: center; gap: var(--space-2); height: 34px; padding: 0 var(--space-3); border-radius: var(--radius-md);
-  font: 500 15px/22px var(--font-sans); color: var(--ink-muted); text-decoration: none; transition: background-color var(--motion-quick) ease, color var(--motion-quick) ease; }
+  font: 500 0.9375rem/1.375rem var(--font-sans); color: var(--ink-muted); text-decoration: none; transition: background-color var(--motion-quick) ease, color var(--motion-quick) ease; }
 @media (hover: hover) { .ls-nav__item:hover { background: var(--surface); color: var(--ink); } }
 .ls-nav__item[aria-current="page"] { background: var(--accent-soft); color: var(--on-accent-soft); font-weight: 600; }
 .ls-nav__item svg { width: 18px; height: 18px; flex: none; }
@@ -477,7 +477,7 @@ html[data-launch="again"] .ls-launch__mark path { animation: none; }
   :root:has(.ls-tabbar) .ls-nav { display: none; }
 }
 .ls-tabbar__item { position: relative; flex: 1 1 0; min-width: 44px; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 2px;
-  padding: 0 var(--space-1); border-radius: var(--radius-md); font: 600 12px/16px var(--font-sans); color: var(--ink-muted); text-decoration: none;
+  padding: 0 var(--space-1); border-radius: var(--radius-md); font: 600 0.75rem/1rem var(--font-sans); color: var(--ink-muted); text-decoration: none;
   transition: scale var(--motion-base) var(--ease-enter); } /* scale only: the current place still changes at once */
 .ls-tabbar__item svg { flex: none; width: 20px; height: 20px; }
 .ls-tabbar__label { max-width: 100%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
@@ -485,29 +485,28 @@ html[data-launch="again"] .ls-launch__mark path { animation: none; }
 .ls-tabbar__item[aria-current="page"] { background: var(--accent-soft); color: var(--on-accent-soft); }
 .ls-tabbar__item:focus-visible { outline-offset: -2px; } /* inside the item, so the screen edge never clips it */
 /* The count sits on the icon's corner. Solid, so it stands out on the current tab's soft fill too. */
-.ls-tabbar__badge { position: absolute; top: var(--space-1); left: calc(50% + 4px); min-width: 18px; height: 18px; padding: 0 5px; border-radius: var(--radius-pill);
-  font: 600 11px/18px var(--font-sans); font-variant-numeric: tabular-nums; text-align: center; background: var(--accent); color: var(--on-accent); }
+.ls-tabbar__badge { position: absolute; top: var(--space-1); left: calc(50% + 4px); min-width: 1.125rem; height: 1.125rem; padding: 0 5px; border-radius: var(--radius-pill);
+  font: 600 0.6875rem/1.125rem var(--font-sans); font-variant-numeric: tabular-nums; text-align: center; background: var(--accent); color: var(--on-accent); }
 
 /* ---------- Page header (area, title, state, actions, then tabs) ---------- */
 .ls-page-header { display: flex; flex-direction: column; gap: var(--space-4); margin-bottom: var(--space-5); }
 .ls-page-header__main { display: flex; align-items: flex-start; gap: var(--space-4); }
 .ls-page-header__heading { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: var(--space-1); }
-.ls-page-header__area { align-self: flex-start; display: inline-flex; align-items: center; gap: var(--space-1); margin: 0; font: 500 13px/18px var(--font-sans); color: var(--ink-muted); text-decoration: none; }
+.ls-page-header__area { align-self: flex-start; display: inline-flex; align-items: center; gap: var(--space-1); margin: 0; font: 500 0.8125rem/1.125rem var(--font-sans); color: var(--ink-muted); text-decoration: none; }
 @media (hover: hover) { a.ls-page-header__area:hover { color: var(--ink); text-decoration: underline; } }
 .ls-page-header__area svg { width: 16px; height: 16px; }
-.ls-page-header__title { margin: 0; font: 700 30px/36px var(--font-sans); color: var(--ink); overflow-wrap: anywhere; }
-.ls-page-header__state { margin: 0; font: 400 15px/22px var(--font-sans); color: var(--ink-muted); }
+.ls-page-header__title { margin: 0; font: 700 1.875rem/2.25rem var(--font-sans); color: var(--ink); overflow-wrap: anywhere; }
+.ls-page-header__state { margin: 0; font: 400 0.9375rem/1.375rem var(--font-sans); color: var(--ink-muted); }
 .ls-page-header__state strong { font-weight: 600; color: var(--ink); }
 .ls-page-header__actions { flex: none; display: flex; align-items: center; gap: var(--space-2); }
 .ls-page-header__account { flex: none; display: grid; place-items: center; width: 44px; height: 44px; margin: -4px 0; padding: 0; border: 0; border-radius: var(--radius-pill); background: transparent; cursor: pointer; }
-.ls-page-header__tabs { overflow-x: auto; scrollbar-width: none; }
 /* Where the sidebar shows, it holds the account, so the header button is only for phones. */
 @media (min-width: 641px) {
   :root:has(.ls-nav) .ls-page-header__account { display: none; }
 }
 @media (max-width: 640px) {
-  .ls-page-header__title { font-size: 22px; line-height: 28px; }
-  .ls-page-header__state { font-size: 13px; line-height: 18px; }
+  .ls-page-header__title { font-size: 1.375rem; line-height: 1.75rem; }
+  .ls-page-header__state { font-size: 0.8125rem; line-height: 1.125rem; }
   .ls-page-header__actions .ls-btn { min-width: 44px; } /* square for the icon-only More button; the height comes from Touch */
   a.ls-page-header__area { min-height: 44px; margin: -13px 0; }
   /* Only the tab row sticks. A sticky element can't leave its parent, so the header box steps aside and the row sticks within the page. */
@@ -527,7 +526,7 @@ html[data-launch="again"] .ls-launch__mark path { animation: none; }
 .ls-quickadd__row > .ls-input { flex: 1; min-width: 0; }
 .ls-quickadd__row > .ls-btn { flex: none; }
 .ls-quickadd__suggestions { display: flex; flex-wrap: wrap; align-items: center; gap: var(--space-2); }
-.ls-quickadd__label { font: 400 13px/18px var(--font-sans); color: var(--ink-muted); }
+.ls-quickadd__label { font: 400 0.8125rem/1.125rem var(--font-sans); color: var(--ink-muted); }
 /* A failed add: the help line sits right under the row, and data-invalid on the form marks it as ls-field[data-invalid] does. */
 .ls-quickadd__row + .ls-help { margin-top: calc(var(--form-help-gap) - var(--space-3)); }
 .ls-quickadd[data-invalid] .ls-quickadd__row > .ls-input { border-color: var(--danger); }
@@ -540,10 +539,10 @@ html[data-launch="again"] .ls-launch__mark path { animation: none; }
 .ls-filterbar__row > * { flex: none; }
 /* The Filter chip sits outside the scrolling row, so the way to every other filter never scrolls out of view. */
 .ls-filterbar__filter { flex: none; }
-.ls-filterbar__search { width: 200px; height: 32px; padding: 0 var(--space-3); border-radius: var(--radius-pill); font-size: 13px; }
-.ls-filterbar__count { flex: none; margin: 0 0 0 auto; font: 400 13px/18px var(--font-sans); font-variant-numeric: tabular-nums; color: var(--ink-muted); }
+.ls-filterbar__search { width: 200px; height: 32px; padding: 0 var(--space-3); border-radius: var(--radius-pill); font-size: 0.8125rem; }
+.ls-filterbar__count { flex: none; margin: 0 0 0 auto; font: 400 0.8125rem/1.125rem var(--font-sans); font-variant-numeric: tabular-nums; color: var(--ink-muted); }
 .ls-chip { position: relative; display: inline-flex; align-items: center; gap: var(--space-1); height: 32px; padding: 0 var(--space-3); border: 1px solid var(--line-strong);
-  border-radius: var(--radius-pill); background: var(--surface); font: 600 13px/16px var(--font-sans); color: var(--ink); white-space: nowrap; cursor: pointer;
+  border-radius: var(--radius-pill); background: var(--surface); font: 600 0.8125rem/1rem var(--font-sans); color: var(--ink); white-space: nowrap; cursor: pointer;
   transition: background-color var(--motion-quick) ease, border-color var(--motion-quick) ease, scale var(--motion-base) var(--ease-enter); }
 /* 44px tall to a finger, 32px to the eye. */
 .ls-chip::after { content: ""; position: absolute; inset: -6px 0; }
@@ -551,7 +550,7 @@ html[data-launch="again"] .ls-launch__mark path { animation: none; }
 .ls-chip svg { flex: none; width: 16px; height: 16px; }
 .ls-chip:is([aria-pressed="true"], .ls-chip--active) { background: var(--accent-soft); color: var(--on-accent-soft); border-color: var(--accent-soft); }
 @media (hover: hover) { .ls-chip:is([aria-pressed="true"], .ls-chip--active):hover { border-color: var(--accent); } }
-.ls-chip__count { min-width: 18px; height: 18px; padding: 0 5px; border-radius: var(--radius-pill); font: 600 11px/18px var(--font-sans); font-variant-numeric: tabular-nums;
+.ls-chip__count { min-width: 18px; height: 18px; padding: 0 5px; border-radius: var(--radius-pill); font: 600 0.6875rem/1.125rem var(--font-sans); font-variant-numeric: tabular-nums;
   text-align: center; background: var(--accent); color: var(--on-accent); }
 /* The extra filters behind the Filter chip, on desktop. On a phone the same form goes in an ls-dialog--sheet. */
 .ls-popover--panel { width: var(--popover-width); padding: var(--space-4); }
@@ -567,7 +566,7 @@ html[data-launch="again"] .ls-launch__mark path { animation: none; }
 /* Touch: the search is a field like any other, 44px with 16px text so iOS doesn't zoom (#92). This comes after the 32px rule above,
    which otherwise wins over the general touch block earlier in the file. */
 @media (max-width: 640px), (pointer: coarse) {
-  .ls-filterbar__search { height: 44px; font-size: 16px; }
+  .ls-filterbar__search { height: 44px; font-size: 1rem; }
 }
 
 /* ---------- Stepper (previous, the period, next, back to now) ---------- */
@@ -576,17 +575,17 @@ html[data-launch="again"] .ls-launch__mark path { animation: none; }
   transition: background-color var(--motion-quick) ease; }
 .ls-stepper__step { width: 30px; }
 .ls-stepper__step svg { width: 16px; height: 16px; }
-.ls-stepper__now { margin-left: var(--space-1); padding: 0 var(--space-2); font: 600 13px/16px var(--font-sans); color: var(--link); }
+.ls-stepper__now { margin-left: var(--space-1); padding: 0 var(--space-2); font: 600 0.8125rem/1rem var(--font-sans); color: var(--link); }
 @media (hover: hover) { .ls-stepper__step:hover, .ls-stepper__now:hover { background: var(--surface-sunken); } }
 .ls-stepper__step:disabled { color: var(--on-disabled); background: transparent; cursor: not-allowed; }
-.ls-stepper__label { min-width: 12ch; padding: 0 var(--space-1); font: 600 13px/16px var(--font-sans); font-variant-numeric: tabular-nums; text-align: center; white-space: nowrap; color: var(--ink); }
+.ls-stepper__label { min-width: 12ch; padding: 0 var(--space-1); font: 600 0.8125rem/1rem var(--font-sans); font-variant-numeric: tabular-nums; text-align: center; white-space: nowrap; color: var(--ink); }
 .ls-stepper__short { display: none; }
 @media (max-width: 640px) {
   .ls-stepper { height: 44px; }
   .ls-stepper__step { width: 40px; height: 40px; }
   /* The way back to now may wrap onto two lines inside its 40px button, so the whole stepper fits a 288px phone (#96). */
   .ls-stepper__step, .ls-stepper__label { flex: none; }
-  .ls-stepper__now { height: 40px; min-width: 0; flex: 0 1 auto; white-space: normal; text-align: center; line-height: 15px; }
+  .ls-stepper__now { height: 40px; min-width: 0; flex: 0 1 auto; white-space: normal; text-align: center; line-height: 0.9375rem; }
   .ls-stepper__label { min-width: 8ch; }
   /* The short label shows; the long one stays for screen readers. */
   .ls-stepper__short { display: inline; }
@@ -603,13 +602,13 @@ html[data-launch="again"] .ls-launch__mark path { animation: none; }
 .ls-column--folded .ls-column__cards { display: none; }
 .ls-column--drop { border-color: var(--accent); }
 .ls-column__head { display: flex; align-items: center; justify-content: space-between; gap: var(--space-2); }
-.ls-column__title { margin: 0; font: 600 15px/22px var(--font-sans); color: var(--ink); }
+.ls-column__title { margin: 0; font: 600 0.9375rem/1.375rem var(--font-sans); color: var(--ink); }
 .ls-column__toggle { display: inline-flex; align-items: center; gap: var(--space-1); min-height: 32px; padding: 0 var(--space-2) 0 var(--space-1); border: 0; border-radius: var(--radius-sm);
   background: none; font: inherit; color: inherit; cursor: pointer; transition: background-color var(--motion-quick) ease; }
 @media (hover: hover) { .ls-column__toggle:hover { background: var(--surface); } }
 .ls-column__toggle svg { width: 16px; height: 16px; transition: rotate var(--motion-quick) var(--ease-enter); }
 .ls-column__toggle[aria-expanded="false"] svg { rotate: -90deg; }
-.ls-column__count { font: 600 13px/18px var(--font-sans); font-variant-numeric: tabular-nums; color: var(--ink-muted); }
+.ls-column__count { font: 600 0.8125rem/1.125rem var(--font-sans); font-variant-numeric: tabular-nums; color: var(--ink-muted); }
 /* An empty column keeps a 44px drop target. */
 .ls-column__cards { display: flex; flex-direction: column; gap: var(--space-2); min-height: 44px; margin: 0; padding: 0; list-style: none; }
 .ls-board__card { position: relative; display: flex; flex-direction: column; gap: var(--space-1); padding: var(--space-3); background: var(--surface); border: 1px solid var(--line);
@@ -617,11 +616,11 @@ html[data-launch="again"] .ls-launch__mark path { animation: none; }
   transition: border-color var(--motion-quick) ease, background-color var(--motion-quick) ease, scale var(--motion-base) var(--ease-enter); }
 @media (hover: hover) { .ls-board__card:hover { border-color: var(--line-strong); } }
 .ls-board__top { display: flex; align-items: flex-start; justify-content: space-between; gap: var(--space-2); }
-.ls-board__number { font: 500 12px/16px var(--font-mono); font-variant-numeric: tabular-nums; color: var(--ink-muted); }
-.ls-board__title { margin: 0; padding: 0; border: 0; background: none; font: 600 15px/22px var(--font-sans); color: var(--ink); text-align: left; text-decoration: none; overflow-wrap: anywhere; cursor: pointer; }
+.ls-board__number { font: 500 0.75rem/1rem var(--font-mono); font-variant-numeric: tabular-nums; color: var(--ink-muted); }
+.ls-board__title { margin: 0; padding: 0; border: 0; background: none; font: 600 0.9375rem/1.375rem var(--font-sans); color: var(--ink); text-align: left; text-decoration: none; overflow-wrap: anywhere; cursor: pointer; }
 /* The title opens the card; its hit area covers the whole card. */
 .ls-board__title::after { content: ""; position: absolute; inset: 0; border-radius: inherit; }
-.ls-board__meta { display: flex; flex-wrap: wrap; align-items: center; gap: var(--space-1) var(--space-2); margin: 0; font: 400 13px/18px var(--font-sans); color: var(--ink-muted); }
+.ls-board__meta { display: flex; flex-wrap: wrap; align-items: center; gap: var(--space-1) var(--space-2); margin: 0; font: 400 0.8125rem/1.125rem var(--font-sans); color: var(--ink-muted); }
 /* The column tabs live in the page header and only show on a phone. */
 @media (min-width: 641px) {
   .ls-board__tabs { display: none; }
@@ -640,21 +639,21 @@ html[data-launch="again"] .ls-launch__mark path { animation: none; }
 .ls-week { display: grid; margin: 0; padding: 0; list-style: none; background: var(--surface); border: 1px solid var(--line); border-radius: var(--radius-lg); }
 .ls-week__day { display: grid; grid-template-columns: 5.5rem minmax(0, 1fr); align-items: start; gap: var(--space-3); padding: var(--space-3) var(--space-4); border-bottom: 1px solid var(--line); }
 .ls-week__day:last-child { border-bottom: 0; }
-.ls-week__date { display: flex; flex-wrap: wrap; align-items: baseline; gap: var(--space-1) var(--space-2); margin: 0; padding-top: var(--space-2); font: 400 15px/22px var(--font-sans); color: var(--ink-muted); }
+.ls-week__date { display: flex; flex-wrap: wrap; align-items: baseline; gap: var(--space-1) var(--space-2); margin: 0; padding-top: var(--space-2); font: 400 0.9375rem/1.375rem var(--font-sans); color: var(--ink-muted); }
 .ls-week__dnum { font-weight: 600; font-variant-numeric: tabular-nums; color: var(--ink); }
 .ls-week__day--today { background: var(--accent-soft); }
 .ls-week__day--today .ls-week__date, .ls-week__day--today .ls-week__dnum { color: var(--on-accent-soft); }
 .ls-week__day--past .ls-week__dnum, .ls-week__day--past .ls-week__meal { font-weight: 400; color: var(--ink-muted); }
 .ls-week__slots { display: flex; flex-direction: column; gap: var(--space-2); min-width: 0; }
 .ls-week__slot { display: flex; flex-direction: column; align-items: flex-start; gap: 2px; width: 100%; min-height: 44px; padding: var(--space-2) var(--space-3); border: 1px solid var(--line);
-  border-radius: var(--radius-md); background: var(--surface); font: 400 15px/22px var(--font-sans); color: var(--ink); text-align: left; text-decoration: none; cursor: pointer;
+  border-radius: var(--radius-md); background: var(--surface); font: 400 0.9375rem/1.375rem var(--font-sans); color: var(--ink); text-align: left; text-decoration: none; cursor: pointer;
   transition: background-color var(--motion-quick) ease; }
 @media (hover: hover) { .ls-week__slot:hover { background: var(--surface-sunken); } }
 .ls-week__slot--empty { flex-direction: row; align-items: center; gap: var(--space-2); border: 1px dashed var(--line-strong); color: var(--ink-muted); }
 .ls-week__slot--empty svg { flex: none; width: 16px; height: 16px; }
-.ls-week__kind { font: 500 12px/16px var(--font-sans); color: var(--ink-muted); }
+.ls-week__kind { font: 500 0.75rem/1rem var(--font-sans); color: var(--ink-muted); }
 .ls-week__meal { font-weight: 600; overflow-wrap: anywhere; }
-.ls-week__note { font: 400 13px/18px var(--font-sans); color: var(--ink-muted); overflow-wrap: anywhere; }
+.ls-week__note { font: 400 0.8125rem/1.125rem var(--font-sans); color: var(--ink-muted); overflow-wrap: anywhere; }
 /* Seven columns need about 128px each, so they start where a desktop sidebar still leaves room. */
 @media (min-width: 1100px) {
   .ls-week { grid-template-columns: repeat(7, minmax(0, 1fr)); }
@@ -673,7 +672,7 @@ html[data-launch="again"] .ls-launch__mark path { animation: none; }
 .ls-dialog--sm { width: min(var(--dialog-sm), calc(100vw - 2 * var(--overlay-margin))); }
 .ls-dialog--lg { width: min(var(--dialog-lg), calc(100vw - 2 * var(--overlay-margin))); }
 .ls-dialog__header { display: flex; align-items: center; gap: var(--space-3); padding: var(--space-3) var(--space-3) var(--space-3) var(--space-5); border-bottom: 1px solid var(--line); }
-.ls-dialog__title { flex: 1; min-width: 0; margin: 0; font: 600 17px/24px var(--font-sans); color: var(--ink); }
+.ls-dialog__title { flex: 1; min-width: 0; margin: 0; font: 600 1.0625rem/1.5rem var(--font-sans); color: var(--ink); }
 .ls-dialog__close { flex: none; width: 36px; padding: 0; }
 .ls-dialog__close svg { width: 16px; height: 16px; }
 /* The body scrolls so the header and actions stay in view on long content. */
@@ -717,16 +716,16 @@ html:has(.ls-dialog:modal) { overflow: hidden; }
 /* Fallback position comes from --ls-popover-x/y, which the app sets from the trigger's rect where anchor positioning is missing. */
 .ls-popover { position: fixed; inset: auto; top: var(--ls-popover-y, auto); left: var(--ls-popover-x, auto); margin: 0;
   width: max-content; max-width: min(var(--popover-width), calc(100vw - 2 * var(--overlay-margin))); padding: var(--space-3) var(--space-4);
-  font: 400 13px/18px var(--font-sans); color: var(--ink); background: var(--surface); border: 1px solid var(--line); border-radius: var(--radius-md); box-shadow: var(--shadow-md); }
+  font: 400 0.8125rem/1.125rem var(--font-sans); color: var(--ink); background: var(--surface); border: 1px solid var(--line); border-radius: var(--radius-md); box-shadow: var(--shadow-md); }
 .ls-popover--tip { max-width: min(var(--tooltip-width), calc(100vw - 2 * var(--overlay-margin))); padding: var(--space-1) var(--space-2); }
-.ls-popover__title { margin: 0 0 var(--space-1); font: 600 13px/18px var(--font-sans); color: var(--ink); }
+.ls-popover__title { margin: 0 0 var(--space-1); font: 600 0.8125rem/1.125rem var(--font-sans); color: var(--ink); }
 .ls-popover__meta { margin: 0; color: var(--ink-muted); }
 /* A menu in a popover: the page header's More and account menus. Plain links and buttons, reached with Tab. */
 .ls-popover--menu { min-width: 200px; padding: var(--space-1); }
-.ls-menu__label { margin: 0; padding: var(--space-2) var(--space-3) var(--space-1); font: 600 13px/18px var(--font-sans); color: var(--ink); }
-.ls-menu__meta { margin: 0; padding: 0 var(--space-3) var(--space-2); font: 400 13px/18px var(--font-sans); color: var(--ink-muted); }
+.ls-menu__label { margin: 0; padding: var(--space-2) var(--space-3) var(--space-1); font: 600 0.8125rem/1.125rem var(--font-sans); color: var(--ink); }
+.ls-menu__meta { margin: 0; padding: 0 var(--space-3) var(--space-2); font: 400 0.8125rem/1.125rem var(--font-sans); color: var(--ink-muted); }
 .ls-menu__item { display: flex; align-items: center; gap: var(--space-2); width: 100%; min-height: 36px; padding: 0 var(--space-3); border: 0; border-radius: var(--radius-sm);
-  background: transparent; font: 500 15px/22px var(--font-sans); color: var(--ink); text-align: left; text-decoration: none; cursor: pointer;
+  background: transparent; font: 500 0.9375rem/1.375rem var(--font-sans); color: var(--ink); text-align: left; text-decoration: none; cursor: pointer;
   transition: background-color var(--motion-quick) ease; }
 @media (hover: hover) { .ls-menu__item:hover { background: var(--surface-sunken); } }
 .ls-menu__item svg { flex: none; width: 16px; height: 16px; }
@@ -756,13 +755,13 @@ html:has(.ls-dialog:modal) { overflow: hidden; }
 .ls-popover--calendar { max-width: none; padding: var(--space-3); }
 .ls-calendar { display: flex; flex-direction: column; gap: var(--space-2); }
 .ls-calendar__head { display: flex; align-items: center; gap: var(--space-1); }
-.ls-calendar__title { flex: 1; margin: 0; text-align: center; font: 600 15px/22px var(--font-sans); color: var(--ink); }
+.ls-calendar__title { flex: 1; margin: 0; text-align: center; font: 600 0.9375rem/1.375rem var(--font-sans); color: var(--ink); }
 .ls-calendar__step { flex: none; width: 36px; padding: 0; }
 .ls-calendar__step svg { width: 16px; height: 16px; }
 .ls-calendar__grid { border-collapse: separate; border-spacing: 2px; margin: -2px; font-variant-numeric: tabular-nums; }
-.ls-calendar__grid th { height: 28px; padding: 0; font: 600 12px/16px var(--font-sans); color: var(--ink-muted); text-align: center; }
+.ls-calendar__grid th { height: 28px; padding: 0; font: 600 0.75rem/1rem var(--font-sans); color: var(--ink-muted); text-align: center; }
 /* Each day is a grid cell that takes focus itself (the WAI-ARIA date picker pattern); the app moves tabindex="0" with the arrow keys. */
-.ls-calendar__day { width: 36px; height: 36px; padding: 0; border-radius: var(--radius-pill); font: 500 15px/1 var(--font-sans); color: var(--ink); text-align: center; vertical-align: middle; cursor: pointer;
+.ls-calendar__day { width: 36px; height: 36px; padding: 0; border-radius: var(--radius-pill); font: 500 0.9375rem/1 var(--font-sans); color: var(--ink); text-align: center; vertical-align: middle; cursor: pointer;
   transition: background-color var(--motion-quick) ease, color var(--motion-quick) ease; }
 .ls-calendar__day:focus-visible { outline: var(--focus-ring-width) solid var(--focus-ring); outline-offset: 0; }
 .ls-calendar__day[aria-current="date"] { box-shadow: inset 0 0 0 1.5px var(--accent); }
@@ -771,7 +770,7 @@ html:has(.ls-dialog:modal) { overflow: hidden; }
 @media (hover: hover) { .ls-calendar__day:not([aria-selected="true"], [aria-disabled="true"]):hover { background: var(--surface-sunken); } }
 /* Touch: 44px days, and in a sheet the month fills the width. */
 @media (max-width: 640px), (pointer: coarse) {
-  .ls-calendar__day { width: 44px; height: 44px; font-size: 16px; }
+  .ls-calendar__day { width: 44px; height: 44px; font-size: 1rem; }
   .ls-calendar__step { width: 44px; }
   .ls-dialog .ls-calendar__grid { width: calc(100% + 4px); }
 }
@@ -785,7 +784,7 @@ html:has(.ls-dialog:modal) { overflow: hidden; }
 .ls-empty--done svg { color: var(--success-ink); }
 .ls-empty--done svg :is(circle, path) { stroke-dasharray: 1; animation: ls-draw var(--motion-base) var(--ease-enter) both; }
 .ls-empty--done svg circle { rotate: -90deg; transform-origin: center; transform-box: fill-box; }
-.ls-empty__text { max-width: 40ch; margin: 0; font: 400 15px/22px var(--font-sans); color: var(--ink); }
+.ls-empty__text { max-width: 40ch; margin: 0; font: 400 0.9375rem/1.375rem var(--font-sans); color: var(--ink); }
 .ls-empty__actions { display: flex; flex-wrap: wrap; align-items: center; justify-content: center; gap: var(--space-2) var(--space-4); }
 @media (max-width: 640px) {
   .ls-empty { padding: var(--space-6) var(--space-4); }
@@ -809,13 +808,13 @@ html:has(.ls-dialog:modal) { overflow: hidden; }
 .ls-toasts { position: fixed; z-index: 30; left: 0; right: 0; bottom: calc(var(--space-5) + env(safe-area-inset-bottom)); display: flex; justify-content: center;
   padding: 0 var(--overlay-margin); pointer-events: none; }
 .ls-toast { pointer-events: auto; display: flex; align-items: center; gap: var(--space-2); width: max-content; max-width: min(var(--toast-width), 100%); min-height: var(--toast-min-height);
-  padding: var(--space-1) var(--space-1) var(--space-1) var(--space-4); font: 400 15px/22px var(--font-sans); color: var(--on-toast); background: var(--toast);
+  padding: var(--space-1) var(--space-1) var(--space-1) var(--space-4); font: 400 0.9375rem/1.375rem var(--font-sans); color: var(--on-toast); background: var(--toast);
   border-radius: var(--radius-md); box-shadow: var(--shadow-md); animation: ls-rise var(--motion-base) var(--ease-enter); }
 .ls-toast:not(:has(.ls-toast__action)) { padding-right: var(--space-4); }
 .ls-toast__text { flex: 1; min-width: 0; margin: var(--space-2) 0; }
 /* 44px square at least, so Undo is easy to hit on a phone. */
 .ls-toast__action { flex: none; min-width: 44px; height: 44px; padding: 0 var(--space-3); border: 0; border-radius: var(--radius-md); background: transparent;
-  font: 600 15px/22px var(--font-sans); color: var(--toast-action); cursor: pointer; }
+  font: 600 0.9375rem/1.375rem var(--font-sans); color: var(--toast-action); cursor: pointer; }
 @media (hover: hover) { .ls-toast__action:hover { text-decoration: underline; text-underline-offset: 2px; } }
 .ls-toast--leaving { animation: ls-leave var(--motion-quick) var(--ease-exit) forwards; }
 /* A kept toast (#129) has no time limit, so it closes by its own button. */
@@ -828,12 +827,12 @@ html:has(.ls-dialog:modal) { overflow: hidden; }
 
 /* ---------- Chart (inline SVG drawn by the app, styled only from the chart tokens) ---------- */
 .ls-chart { display: flex; flex-direction: column; gap: var(--space-3); min-width: 0; margin: 0; }
-.ls-chart__title { margin: 0; font: 600 15px/22px var(--font-sans); color: var(--ink); }
-.ls-chart__legend { display: flex; flex-wrap: wrap; gap: var(--space-1) var(--space-4); margin: 0; padding: 0; list-style: none; font: 400 13px/18px var(--font-sans); color: var(--chart-label); }
+.ls-chart__title { margin: 0; font: 600 0.9375rem/1.375rem var(--font-sans); color: var(--ink); }
+.ls-chart__legend { display: flex; flex-wrap: wrap; gap: var(--space-1) var(--space-4); margin: 0; padding: 0; list-style: none; font: 400 0.8125rem/1.125rem var(--font-sans); color: var(--chart-label); }
 .ls-chart__key { display: inline-flex; align-items: center; gap: var(--space-2); }
 .ls-chart__key::before { content: ""; width: 16px; border-top: 2px solid var(--ls-series); }
 .ls-chart__key--projected::before { border-top-style: dashed; }
-.ls-chart__plot { display: block; width: 100%; height: auto; overflow: visible; font: 400 12px/16px var(--font-sans); }
+.ls-chart__plot { display: block; width: 100%; height: auto; overflow: visible; font: 400 0.75rem/1rem var(--font-sans); }
 .ls-chart__grid { stroke: var(--chart-grid); stroke-width: 1; }
 .ls-chart__axis { stroke: var(--chart-axis); stroke-width: 1; }
 .ls-chart__label { fill: var(--chart-label); font-variant-numeric: tabular-nums; }
@@ -845,9 +844,9 @@ html:has(.ls-dialog:modal) { overflow: hidden; }
 .ls-chart__hit { fill: transparent; cursor: pointer; }
 .ls-chart__hit:focus-visible { outline: none; stroke: var(--focus-ring); stroke-width: var(--focus-ring-width); }
 .ls-chart__crosshair { stroke: var(--chart-axis); stroke-width: 1; stroke-dasharray: 2 2; }
-.ls-chart__empty { display: grid; place-items: center; min-height: 160px; margin: 0; padding: var(--space-4); text-align: center; font: 400 13px/18px var(--font-sans); color: var(--ink-muted);
+.ls-chart__empty { display: grid; place-items: center; min-height: 160px; margin: 0; padding: var(--space-4); text-align: center; font: 400 0.8125rem/1.125rem var(--font-sans); color: var(--ink-muted);
   border: 1px dashed var(--line); border-radius: var(--radius-md); }
-.ls-chart__table > summary { width: fit-content; font: 600 13px/18px var(--font-sans); color: var(--link); cursor: pointer; }
+.ls-chart__table > summary { width: fit-content; font: 600 0.8125rem/1.125rem var(--font-sans); color: var(--link); cursor: pointer; }
 .ls-chart__table > .ls-table-wrap { margin-top: var(--space-2); }
 .ls-chart__series-1 { --ls-series: var(--chart-1); }
 .ls-chart__series-2 { --ls-series: var(--chart-2); }

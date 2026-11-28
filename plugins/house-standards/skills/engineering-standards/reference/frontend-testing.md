@@ -69,3 +69,20 @@ describe('when the order service is down', () => {
 ```
 
 `shippedOrder` comes from the fixtures with no `cancel` in its `allowedActions`, so the test checks that the UI follows the API.
+
+## Zoom, reflow and text size
+
+The Playwright smoke run adds three passes over the main journeys (#113), each failing when the page scrolls sideways (`document.documentElement.scrollWidth > innerWidth`) or the journey's controls can't be reached:
+
+- **200% zoom** (WCAG 1.4.4): a 1280px window with `deviceScaleFactor: 2` and the viewport halved to 640px, which is how the browser lays out a page zoomed to 200%.
+- **320px reflow** (WCAG 1.4.10): a 320 by 640 viewport.
+- **20px default text**: Chromium's own default size, set through the DevTools protocol, the way a reader sets it in their browser:
+
+```ts
+test.beforeEach(async ({ page }) => {
+  const cdp = await page.context().newCDPSession(page)
+  await cdp.send('Page.setFontSizes', { fontSizes: { standard: 20, fixed: 20 } })
+})
+```
+
+Android Chrome's text scaling (Settings, Accessibility, Text scaling) is checked by hand on a phone before a release (Lilac & Sage, release checklist).

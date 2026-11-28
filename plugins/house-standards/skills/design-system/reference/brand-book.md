@@ -23,7 +23,8 @@ Lilac & Sage is the shared look for every app we build: calm pastel lilac and sa
 ## Type
 
 - One family: **Figtree** (weights 400–700, from one variable file) for all UI; **JetBrains Mono** for IDs, codes and keys. Both ship in the package's `fonts.css` and load from the app's own origin, never a font service (#112).
-- Scale: `display` 40 · `h1` 30 · `h2` 22 · `h3` 17 · `body` 15 · `body-sm` 13 · `label` 13/600 · `caption` 12 · `code` 13.
+- Scale: `display` 40 · `h1` 30 · `h2` 22 · `h3` 17 · `body` 15 · `body-sm` 13 · `label` 13/600 · `caption` 12 · `code` 13, in px at the browser's default 16px.
+- Every font size and line height is in `rem` (15px is 0.9375rem, 22px line 1.375rem), in `tokens.json` and `bundle.css` alike, so text follows the reader's default text size and line heights keep their proportion (#113). Write new type in `rem` too; spacing, borders, icons and control heights stay in px. At a 20px default, body text is 18.75px and every component's text still fits: 36px and 44px controls hold it, and rows of tabs scroll sideways rather than widen the page.
 - Sentence case everywhere, including buttons and headings. Use tabular numerals (`font-variant-numeric: tabular-nums`) for money and counts. Money inputs are `ls-money` and amounts in text `ls-amount`, formatted with `Intl.NumberFormat`.
 
 ## Space, shape, depth
