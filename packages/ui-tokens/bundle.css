@@ -1039,6 +1039,13 @@ html:active-view-transition-type(ls-origin-back)::view-transition-group(ls-origi
 ::view-transition-old(ls-origin) { animation: ls-fade-out var(--motion-quick) var(--ease-exit) both; }
 ::view-transition-new(ls-origin) { animation: ls-fade var(--motion-base) var(--ease-enter) both; }
 
+/* ---------- Line breaks (#118) ---------- */
+/* Titles share their words evenly across lines, so none leaves one word alone; body copy keeps its last line from being one short word.
+   :where adds no specificity, so a component can still set its own. Browsers without text-wrap wrap as before. */
+:where(h1, h2, h3, .ls-page-header__title, .ls-dialog__title, .ls-card__title, .ls-auth__title, .ls-form__title, .ls-fold__title,
+  .ls-chart__title, .ls-popover__title, .ls-calendar__title, .ls-board__title) { text-wrap: balance; }
+:where(p, .ls-empty__text, .ls-alert, .ls-help, .ls-auth__text, .ls-card__meta, .ls-page-header__state, .ls-toast__text) { text-wrap: pretty; }
+
 /* ---------- Polish (decided 25 November, #109) ---------- */
 /* Android draws its own blue tap highlight and zooms on a quick double tap. Controls with their own pressed state need neither.
    :where keeps these at no specificity, so a component's own touch-action (a sheet's handle) still wins. */

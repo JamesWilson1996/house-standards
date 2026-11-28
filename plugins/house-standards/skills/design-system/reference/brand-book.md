@@ -67,6 +67,11 @@ Motion shows what you are holding, what you pressed, what changed, what arrived,
   6. Waiting: nothing for `motion-wait`, then placeholders where the content will be (`ls-loading`), pulsing slowly, or a spinner before a busy button's label. The button keeps its width. When the command succeeds, the button shows a tick and the past tense ("Saved") for `motion-flash`, still at its width, then its label; the toast still confirms (#109). For a page change, the wait happens on the current page (pattern 4), so the placeholders arrive with the page's own motion rather than after it.
 - Never: page-load sequences or staggered entrances beyond a list's first six rows and the launch's two leaves, sliding the content between tabs (the marker slides, the content fades), numbers counting up, parallax, blur, zoom-in screens (fade through's 96% is the only scale on a screen; a dialog growing from its row and a pressed control are not screens), skeleton shimmer, a spinner for anything under 400ms, celebrations beyond one drawn done icon, or motion that blocks the next tap outside a dialog growing from its row. Every transition can be interrupted.
 
+## Line breaks
+
+- Titles balance their lines (`text-wrap: balance`): headings, page header, dialog, card, form, fold and signed-out titles, so a title that wraps never leaves one word alone on its last line. Body copy uses `text-wrap: pretty`: paragraphs, empty-state text, alerts, help and toast text (#118). The bundle sets both at no specificity; browsers without them wrap as before.
+- Don't add `<br>` or `&nbsp;` to fix a break by hand: the text changes and the screen width changes.
+
 ## Voice
 
 - Plain, warm, brief. Address the user as "you"; the product speaks as "we" only in empty states and errors.
