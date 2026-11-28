@@ -273,6 +273,12 @@ code, kbd { font-family: var(--font-mono); font-size: 0.8125rem; background: var
   .ls-table__sort { min-height: 44px; }
 }
 
+/* Columns that give way (#121): below 800px of table width a column marked ls-table__col--extra hides, and ls-table__extra (the same value
+   in the row's main cell, usually its meta line) shows. The wrap is a size container only when a table has such a column. */
+.ls-table-wrap:has(.ls-table__col--extra) { container: ls-table / inline-size; }
+@container ls-table (max-width: 800px) { .ls-table__col--extra { display: none; } }
+@container ls-table (min-width: 801px) { .ls-table__extra { display: none; } }
+
 /* ---------- More (the next page of a long list) ---------- */
 .ls-more { display: flex; flex-direction: column; align-items: center; gap: var(--space-2); padding-block: var(--space-4); }
 .ls-more__count { margin: 0; font: 400 0.8125rem/1.125rem var(--font-sans); font-variant-numeric: tabular-nums; color: var(--ink-muted); }
@@ -909,6 +915,95 @@ html:has(.ls-dialog:modal) { overflow: hidden; }
 /* The finished list's done state is the card's own content, so it drops the dashed box it has on a page. */
 .ls-setup > .ls-empty { border: 0; padding: var(--space-5) var(--space-4); }
 
+/* ---------- Card head and text roles (#121) ---------- */
+/* A card's or a section's title, then its links or actions on the same baseline, wrapping under the title when there is no room. */
+.ls-card-head { display: flex; flex-wrap: wrap; align-items: baseline; justify-content: space-between; gap: var(--space-1) var(--space-3); }
+.ls-card-head > :is(h2, h3, h4, .ls-card__title) { margin: 0; }
+.ls-card-head__links { display: flex; flex-wrap: wrap; gap: var(--space-1) var(--space-3); font: 600 0.8125rem/1.125rem var(--font-sans); }
+.ls-card-head__links a { color: var(--link); text-decoration: none; }
+@media (hover: hover) { .ls-card-head__links a:hover { text-decoration: underline; text-underline-offset: 2px; } }
+/* A count after a title: "To get 8". */
+.ls-count { font-weight: 400; color: var(--ink-muted); font-variant-numeric: tabular-nums; }
+/* A lead is one or two sentences under a heading; muted is a quieter run inside a line. */
+.ls-lead { margin: 0; max-width: 60ch; font: 400 0.9375rem/1.375rem var(--font-sans); color: var(--ink-muted); text-wrap: pretty; }
+.ls-muted { font-weight: 400; color: var(--ink-muted); }
+@media (max-width: 640px), (pointer: coarse) {
+  .ls-card-head__links a { display: inline-flex; align-items: center; min-height: 44px; margin-block: -13px; }
+}
+
+/* ---------- Glance (a module's card on Today, #121) ---------- */
+/* A card head linking to the place, one lead line, up to three things as plain lines, and a link to the rest. Each line's title opens
+   the thing in its place; the card holds no other controls. */
+.ls-glance { display: flex; flex-direction: column; gap: var(--space-3); }
+.ls-glance__lines { display: flex; flex-direction: column; margin: 0; padding: 0; list-style: none; }
+.ls-glance__lines > li { display: flex; flex-wrap: wrap; align-items: baseline; gap: var(--space-1) var(--space-2); min-height: 36px; padding-block: var(--space-1); }
+.ls-glance__lines a { font-weight: 600; color: var(--ink); text-decoration: none; overflow-wrap: anywhere; }
+@media (hover: hover) { .ls-glance__lines a:hover, .ls-glance__more:hover { text-decoration: underline; text-underline-offset: 2px; } }
+.ls-glance__end { margin-left: auto; font-variant-numeric: tabular-nums; white-space: nowrap; }
+.ls-glance__more { align-self: flex-start; font: 600 0.8125rem/1.125rem var(--font-sans); color: var(--link); text-decoration: none; }
+@media (max-width: 640px), (pointer: coarse) {
+  .ls-glance__lines > li { min-height: 44px; align-items: center; }
+  .ls-glance__more { display: inline-flex; align-items: center; min-height: 44px; margin-block: -13px; }
+}
+
+/* ---------- Checklist (steps with their progress, #121) ---------- */
+/* A card head with "3 of 5" and a 48px bar, then the steps as ls-list rows with a checkbox lead, then a quick add. */
+.ls-checklist { display: flex; flex-direction: column; gap: var(--space-2); }
+.ls-checklist__progress { display: inline-flex; align-items: center; gap: var(--space-2); font: 400 0.8125rem/1.125rem var(--font-sans); font-variant-numeric: tabular-nums; color: var(--ink-muted); }
+.ls-checklist__progress .ls-progress__bar { flex: none; width: 48px; height: 6px; }
+
+/* ---------- Notes (a thread on a record, #121) ---------- */
+/* Oldest first: each writer's avatar, who and when, the text as written, then the writer's own buttons. A deleted note stays struck through
+   until it folds away (ls-list__row--done, then ls-list__row--leaving). */
+.ls-notes { display: flex; flex-direction: column; margin: 0; padding: 0; list-style: none; }
+.ls-note { display: grid; grid-template-columns: 32px minmax(0, 1fr); gap: var(--space-1) var(--space-3); padding-block: var(--space-3); border-bottom: 1px solid var(--line); }
+.ls-note > .ls-avatar { grid-row: 1 / span 3; }
+.ls-note > :not(.ls-avatar) { grid-column: 2; }
+.ls-note__by { margin: 0; font: 400 0.8125rem/1.125rem var(--font-sans); color: var(--ink-muted); }
+.ls-note__by b { font-weight: 600; color: var(--ink); }
+.ls-note__text { margin: 0; overflow-wrap: anywhere; white-space: pre-wrap; text-wrap: pretty; }
+.ls-note__actions { display: flex; flex-wrap: wrap; gap: var(--space-1); margin-left: calc(var(--space-2) * -1); }
+.ls-note.ls-list__row--done .ls-note__text { color: var(--ink-muted); text-decoration: line-through; }
+
+/* ---------- Days (dated things as a row of days that scrolls, #121) ---------- */
+/* Each day with something on it is a button: its weekday, date, and a dot per thing in its status, opening the day as Month of events
+   does. Today is ringed. The row scrolls sideways inside itself. */
+.ls-days { display: flex; gap: var(--space-1); margin: 0; padding: 2px; list-style: none; overflow-x: auto; scrollbar-width: none; overscroll-behavior-x: contain; }
+.ls-days__day { flex: none; display: flex; flex-direction: column; align-items: center; gap: 2px; width: 48px; padding: var(--space-2) 0; border: 0; border-radius: var(--radius-md);
+  background: var(--surface-sunken); font: 600 0.9375rem/1.25rem var(--font-sans); font-variant-numeric: tabular-nums; color: var(--ink); cursor: pointer;
+  transition: background-color var(--motion-quick) ease; }
+@media (hover: hover) { .ls-days__day:hover { background: var(--accent-soft); } }
+.ls-days__day[aria-current="date"] { box-shadow: inset 0 0 0 1.5px var(--accent); }
+.ls-days__weekday { font: 500 0.6875rem/1rem var(--font-sans); color: var(--ink-muted); }
+.ls-days__dots { display: flex; gap: 3px; height: 6px; }
+.ls-days__dot { width: 6px; height: 6px; border-radius: 50%; background: var(--accent); }
+.ls-days__dot--danger { background: var(--danger); }
+.ls-days__dot--warning { background: var(--warning-ink); }
+.ls-days__dot--success { background: var(--success-ink); }
+
+/* ---------- Import (choose a file, check what was found, add it, #121) ---------- */
+.ls-import__steps { display: flex; flex-wrap: wrap; gap: var(--space-1) var(--space-4); margin: 0; padding: 0; list-style: none; counter-reset: ls-step;
+  font: 600 0.8125rem/1.125rem var(--font-sans); color: var(--ink-muted); }
+.ls-import__steps > li { display: flex; align-items: center; gap: var(--space-2); counter-increment: ls-step; }
+.ls-import__steps > li::before { content: counter(ls-step); display: grid; place-items: center; width: 22px; height: 22px; border: 1.5px solid var(--line-strong); border-radius: 50%; font-size: 0.75rem; }
+.ls-import__steps > [aria-current="step"] { color: var(--ink); }
+.ls-import__steps > [aria-current="step"]::before { background: var(--accent); border-color: var(--accent); color: var(--on-accent); }
+.ls-import__steps > .ls-import__step--done::before { background: var(--success-soft); border-color: var(--success-soft); color: var(--success-ink); }
+/* What was found per column, then each row's notes: problems in danger ink (the row won't be added), warnings muted (it will). */
+.ls-import__columns { display: flex; flex-direction: column; gap: var(--space-1); margin: 0; padding: 0; list-style: none; }
+.ls-import__columns > li { display: flex; justify-content: space-between; gap: var(--space-3); padding: var(--space-2) var(--space-3); border-radius: var(--radius-md); background: var(--surface-sunken);
+  font: 400 0.875rem/1.25rem var(--font-sans); }
+.ls-import__columns > li > :last-child { color: var(--ink-muted); font-variant-numeric: tabular-nums; }
+.ls-import__notes { margin: var(--space-1) 0 0; padding-left: var(--space-4); font: 400 0.8125rem/1.125rem var(--font-sans); color: var(--ink-muted); }
+.ls-import__notes--problem { color: var(--danger-ink); }
+
+/* ---------- Statement (where things stand, in a sentence, #121) ---------- */
+.ls-statement { margin: 0; max-width: 34ch; font: 400 1.375rem/1.875rem var(--font-sans); color: var(--ink); text-wrap: balance; }
+.ls-statement b { font-weight: 700; font-variant-numeric: tabular-nums; }
+@media (max-width: 640px) {
+  .ls-statement { font-size: 1.125rem; line-height: 1.625rem; }
+}
+
 /* ---------- Loading (placeholders where the content will be) ---------- */
 /* Hidden for motion-wait, so a fast load never flashes them. The placeholders sit in the real component, so content lands where they were. */
 .ls-loading { animation: ls-wait var(--motion-wait) step-end; }
@@ -1287,6 +1382,11 @@ html:active-view-transition-type(ls-theme)::view-transition-new(root) { animatio
   }
 }
 
+/* ---------- Showing by width (#121) ---------- */
+/* Phones are 640px and below, as everywhere in the system. Each only hides, so the element keeps its own display where it shows. */
+@media (min-width: 641px) { .ls-phone-only { display: none; } }
+@media (max-width: 640px) { .ls-wide-only { display: none; } }
+
 /* ---------- Forced colours (Windows High Contrast and other forced palettes) ---------- */
 /* The browser swaps every colour for the user's palette and drops backgrounds and shadows, so states drawn with a fill vanish.
    Each such state is redrawn here with system colours: SelectedItem for what is chosen or current, Highlight for a fill or ring,
@@ -1304,6 +1404,9 @@ html:active-view-transition-type(ls-theme)::view-transition-new(root) { animatio
   .ls-list__row:has(.ls-list__select input:checked), .ls-split .ls-list__row:has(.ls-list__title[aria-current="true"]) { outline: 2px solid Highlight; outline-offset: -2px; }
   .ls-list__row--done .ls-setup__tick { forced-color-adjust: none; background: Highlight; border-color: Highlight; color: HighlightText; }
   .ls-calendar__dot { forced-color-adjust: none; background: CanvasText; }
+  .ls-days__dot { forced-color-adjust: none; background: CanvasText; }
+  .ls-days__day[aria-current="date"] { outline: 2px solid CanvasText; outline-offset: -2px; }
+  .ls-import__steps > [aria-current="step"]::before { forced-color-adjust: none; background: Highlight; border-color: Highlight; color: HighlightText; }
   .ls-calendar__day[aria-disabled="true"] { forced-color-adjust: none; color: GrayText; }
   .ls-column--drop, .ls-tab--drop { outline: 2px dashed Highlight; outline-offset: -2px; }
   /* Only the selected tab is underlined; the others' transparent border would otherwise show. */

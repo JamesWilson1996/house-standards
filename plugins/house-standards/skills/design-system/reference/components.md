@@ -75,6 +75,23 @@ Example markup:
 </form>
 ```
 
+## Import
+
+Bringing records in from a file (#121), such as bills from a spreadsheet or cards from a CSV: one page (a route of its own) in three steps, shown along its top as `ol.ls-import__steps` (decided 28 November): Choose, Check, Add. The current step has `aria-current="step"`, and a finished one `ls-import__step--done` with `ls-sr-only` " (done)".
+
+- Choose: an `ls-file` with the formats it reads, and a guide to the headings it looks for (an `ls-table` of heading and example).
+- Check: `ul.ls-import__columns`, what was found per column ("Due date · 11 found"), then the rows as an `ls-list`, each with `ul.ls-import__notes`: problems in `ls-import__notes--problem` (danger ink; the row won't be added) and warnings muted (it will be, as said). Nothing is saved yet.
+- Add: the primary says the count ("Add 11 bills"), with "Choose another file" beside it. It is one batch command; the toast says what was added, with Undo.
+
+```html
+<div class="ls-card ls-stack" style="max-width: 400px">
+<ol class="ls-import__steps" aria-label="Import"><li class="ls-import__step--done">Choose<span class="ls-sr-only"> (done)</span></li><li aria-current="step">Check</li><li>Add</li></ol>
+<ul class="ls-import__columns"><li><span>Name</span><span>12 found</span></li><li><span>Amount</span><span>12 found</span></li><li><span>Due date</span><span>11 found</span></li></ul>
+<ul class="ls-list"><li class="ls-list__row"><div class="ls-list__main"><span class="ls-list__title">Water</span><ul class="ls-import__notes"><li>No category: it goes in Other.</li></ul></div><div class="ls-list__end"><span class="ls-list__value">£41.20</span></div></li><li class="ls-list__row"><div class="ls-list__main"><span class="ls-list__title">Gym</span><ul class="ls-import__notes ls-import__notes--problem"><li>No due date, so it won't be added.</li></ul></div><div class="ls-list__end"><span class="ls-list__value">£35.00</span></div></li></ul>
+<div class="ls-row"><button class="ls-btn ls-btn--primary" type="button">Add 11 bills</button><button class="ls-btn" type="button">Choose another file</button></div>
+</div>
+```
+
 ## Form
 
 `form.ls-form` spaces a form's fields, sub-sections and actions with the form spacing tokens. Use it for every form. App code never sets gaps or margins between fields.
@@ -657,6 +674,20 @@ Example markup:
 </dl>
 ```
 
+### Statement
+
+Where things stand, said in one sentence with its figures (#121): `p.ls-statement`, 22px regular (18px on a phone) with the figures in `b`, tabular. Under it, the totals that sentence draws on are an `ls-stats` row. For a page's or a card's main summary ("You've spent £2,140 of £3,200 this month, with £1,755 still due."); one figure alone is an `ls-stat`.
+
+- The sentence comes from the API's numbers, formatted with `Intl.NumberFormat`, in the voice of a toast: plain, no exclamation.
+- A figure a command changed rolls with `ls-amount` inside its `b`.
+
+```html
+<div class="ls-card ls-stack">
+<p class="ls-statement">You've spent <b>£2,140</b> of <b>£3,200</b> this month, with <b>£1,755</b> still due.</p>
+<dl class="ls-stats"><div class="ls-stat"><dt class="ls-stat__label">Income</dt><dd class="ls-stat__value">£3,200</dd></div><div class="ls-stat"><dt class="ls-stat__label">Bills</dt><dd class="ls-stat__value">£3,895</dd></div><div class="ls-stat"><dt class="ls-stat__label">Left</dt><dd class="ls-stat__value">−£695<span class="ls-badge ls-badge--danger">Short</span></dd></div></dl>
+</div>
+```
+
 ## Card
 
 A bounded group of related content. `div.ls-card` (border only) or add `ls-card--raised` to lift with `shadow-sm`. Optional `h3.ls-card__title`, `p.ls-card__meta`, `div.ls-card__foot`.
@@ -672,6 +703,46 @@ Example markup:
 <div class="ls-card"><h3 class="ls-card__title">Quarterly review</h3><p class="ls-card__meta">Updated 2 hours ago · 4 contributors</p><div class="ls-card__foot"><button class="ls-btn ls-btn--sm ls-btn--primary">Open</button><button class="ls-btn ls-btn--sm ls-btn--ghost">Share</button></div></div>
 <div class="ls-card ls-card--raised"><h3 class="ls-card__title">Raised card</h3><p class="ls-card__meta">Use sparingly, such as a draggable item or a featured panel.</p><div class="ls-card__foot"><span class="ls-badge ls-badge--success">Active</span></div></div>
 </div>
+```
+
+### Card head
+
+A card's or a section's title with its links or actions (#121): `div.ls-card-head` holds the heading, then `div.ls-card-head__links` (links in `link` colour) or the actions (an `ls-btn--sm`, a More button). They share the title's baseline and wrap under it when there is no room. A count after the title is `span.ls-count` ("To get 8"). On a phone each link has a 44px target.
+
+```html
+<div class="ls-cards">
+<div class="ls-card"><div class="ls-card-head"><h3 class="ls-card__title">Yearly costs</h3><div class="ls-card-head__links"><a href="#">All bills</a><a href="#">Export</a></div></div></div>
+<div class="ls-card"><div class="ls-card-head"><h3 class="ls-card__title">To get <span class="ls-count">8</span></h3><button class="ls-btn ls-btn--ghost ls-btn--sm" type="button">Clear picked up</button></div></div>
+</div>
+```
+
+### Lead and muted text
+
+- `p.ls-lead`: one or two sentences under a heading that say what the section holds or where it stands ("Five dinners planned. Thursday and Sunday are open."). 15px `ink-muted`, 60 characters wide at most. One per section.
+- `span.ls-muted`: a quieter run inside a line ("Fish pie · Tuesday · from the freezer"), for detail that sits beside the thing it describes.
+- Neither carries status: a warning is a badge or an alert.
+
+```html
+<div class="ls-card"><h3 class="ls-card__title">Meals this week</h3><p class="ls-lead">Five dinners planned. Thursday and Sunday are open, and the shopping list has what Tuesday needs.</p><p>Fish pie <span class="ls-muted">· Tuesday · from the freezer</span></p></div>
+```
+
+## Glance
+
+A module's card on Today (#121): what the place has for today, so Today is a stack of one `section.ls-card.ls-glance` per module, in the nav's order.
+
+- Head: an `ls-card-head` with the module's name as the title and a link to the place.
+- Lead: one `ls-lead` sentence from the API's summary ("£204.00 due this week, 1 overdue.").
+- Things (decided 28 November): up to three `ul.ls-glance__lines` lines, each the thing's title as a link that opens it where it lives, a badge in words when it needs attention, `ls-muted` detail and an `ls-glance__end` figure. The lines hold no buttons; acting happens in the place. More than three: `a.ls-glance__more` with the count ("All 7 bills this month").
+- Nothing today: the head and the lead alone ("Nothing due this week."); the card stays, so Today doesn't move around.
+- On a phone each line is 44px tall at least.
+
+```html
+<section class="ls-card ls-glance" aria-labelledby="glance-bills" style="max-width: 400px">
+<div class="ls-card-head"><h2 class="ls-card__title" id="glance-bills">Bills</h2><div class="ls-card-head__links"><a href="#">Budget</a></div></div>
+<p class="ls-lead">£204.00 due this week, 1 overdue.</p>
+<ul class="ls-glance__lines"><li><a href="#">Window cleaner</a><span class="ls-badge ls-badge--danger">Overdue</span><span class="ls-glance__end">£15.00</span></li><li><a href="#">Council tax</a><span class="ls-muted">Mon</span><span class="ls-glance__end">£189.00</span></li></ul>
+<a class="ls-glance__more" href="#">All 7 bills this month</a>
+</section>
 ```
 
 ## Fold
@@ -793,6 +864,36 @@ Acting on several rows at once (#125): clearing several things from Shopping, ar
 <div class="ls-selectbar" role="toolbar" aria-label="Selected items" style="position: static; margin: var(--space-3) 0 0"><span class="ls-selectbar__count" aria-live="polite">2 selected</span><button class="ls-selectbar__action" type="button">Bought</button><button class="ls-selectbar__action" type="button">Remove</button><button class="ls-selectbar__action" type="button">Done</button></div>
 ```
 
+### Checklist
+
+Steps on a record with their progress (#121), such as a board card's steps: `section.ls-checklist` holds an `ls-card-head` (the title and `span.ls-checklist__progress`: "3 of 5" and a 48px span `ls-progress__bar`), the steps as an `ls-list` with a checkbox lead and a More button in the end (Rename, Move up, Move down, Remove), then an `ls-quickadd` ("Add a step").
+
+- Ticking a step is a one-tap command with Undo. A ticked step stays, struck through (`ls-list__row--done`), so the list keeps its shape; the bar fills over `motion-base`.
+- The same "3 of 5" and bar go in the card's meta line on the board.
+
+```html
+<section class="ls-checklist" aria-labelledby="steps-title" style="max-width: 400px">
+<div class="ls-card-head"><h3 class="ls-card__title" id="steps-title">Steps</h3><span class="ls-checklist__progress">3 of 5<span class="ls-progress__bar" role="progressbar" aria-label="Steps done" aria-valuemin="0" aria-valuemax="5" aria-valuenow="3" style="--ls-progress-value: 0.6"><span class="ls-progress__fill"></span></span></span></div>
+<ul class="ls-list"><li class="ls-list__row ls-list__row--done"><div class="ls-list__lead"><label class="ls-check"><input type="checkbox" checked><span class="ls-sr-only">Strip old sealant</span></label></div><div class="ls-list__main"><span class="ls-list__title">Strip old sealant</span></div><div class="ls-list__end"><button class="ls-btn ls-btn--ghost ls-btn--sm" type="button" aria-label="More for Strip old sealant"><svg aria-hidden="true" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="5" cy="12" r="1"/><circle cx="12" cy="12" r="1"/><circle cx="19" cy="12" r="1"/></svg></button></div></li><li class="ls-list__row"><div class="ls-list__lead"><label class="ls-check"><input type="checkbox"><span class="ls-sr-only">Run the new bead</span></label></div><div class="ls-list__main"><span class="ls-list__title">Run the new bead</span></div><div class="ls-list__end"><button class="ls-btn ls-btn--ghost ls-btn--sm" type="button" aria-label="More for Run the new bead"><svg aria-hidden="true" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="5" cy="12" r="1"/><circle cx="12" cy="12" r="1"/><circle cx="19" cy="12" r="1"/></svg></button></div></li></ul>
+<form class="ls-quickadd"><div class="ls-quickadd__row"><input class="ls-input" aria-label="Add a step" placeholder="Add a step" enterkeyhint="done" autocomplete="off"><button class="ls-btn" type="submit">Add</button></div></form>
+</section>
+```
+
+## Notes
+
+A thread of notes on a record (#121), such as a board card's: `ol.ls-notes`, oldest first, then an `ls-form` with an `ls-textarea` to add one.
+
+- Each `li.ls-note` (decided 28 November): the writer's `ls-avatar`, `p.ls-note__by` (their name in `b`, then when: "Tue 24 Nov, 18:02", "yesterday, 09:15"), `p.ls-note__text` as written, line breaks kept, and `div.ls-note__actions` with Edit and Delete for the writer's own notes only (`allowedActions`).
+- Editing swaps the text for an `ls-textarea` in place with Save and Cancel. Deleting has Undo: the note goes `ls-list__row--done` (struck through), then folds away with `ls-list__row--leaving`.
+- A note from the other person arrives as in List: `ls-flash` and a toast naming them.
+
+```html
+<ol class="ls-notes" style="max-width: 400px">
+<li class="ls-note"><span class="ls-avatar" aria-hidden="true">S</span><p class="ls-note__by"><b>Sam</b> · Tue 24 Nov, 18:02</p><p class="ls-note__text">The sealant by the window is the worst bit. Bought clear, not white.</p></li>
+<li class="ls-note"><span class="ls-avatar" aria-hidden="true">A</span><p class="ls-note__by"><b>Alex</b> · yesterday, 09:15</p><p class="ls-note__text">Clear is fine. I'll do it Saturday morning so it has the weekend to cure.</p><div class="ls-note__actions"><button class="ls-btn ls-btn--ghost ls-btn--sm" type="button">Edit</button><button class="ls-btn ls-btn--ghost ls-btn--sm" type="button">Delete</button></div></li>
+</ol>
+```
+
 ## Table
 
 Tabular records. `div.ls-table-wrap > table.ls-table`. Right-align numbers with `td.num`; mark a selected row with `aria-selected="true"`.
@@ -811,6 +912,8 @@ Example markup:
 <tr><td><code>ORD-1040</code></td><td>Mossgate Ltd</td><td><span class="ls-badge ls-badge--danger">Refunded</span></td><td class="num">£312.00</td><td></td></tr>
 </tbody></table></div>
 ```
+
+- Columns that give way (#121): a table that needs more width than the page has between 641px and its full width marks its less important columns `ls-table__col--extra` (on the `th` and each `td`), and repeats their values in the row's main cell inside `span.ls-table__extra`, usually its meta line. Below 800px of table width the columns hide and the repeats show, by a container query on the table's own width, so no page picks its own breakpoints. At 640px and below a list page shows rows (`ls-list`) instead of the table, as now.
 
 ## Long lists
 
@@ -1347,6 +1450,15 @@ Example markup:
 </form></div>
 ```
 
+### Sorting on a phone
+
+On a phone a list page shows rows, so the table's sortable headers aren't there (#121). A Sort chip at the end of the filter bar (`ls-phone-only`) names the current sort ("Sort: Due date, soonest") and opens an `ls-dialog--sheet` "Sort bills" of `ls-check` radios, one per order: "Due date, soonest first", "Due date, latest first", "Amount, largest first", "Name, A to Z" (decided 28 November). Choosing one applies it and closes the sheet. The sort lives in the URL as it does for the headers, so the same link sorts the same way at any width.
+
+```html
+<div class="ls-row"><button class="ls-chip" type="button" aria-haspopup="dialog">Sort: Due date, soonest</button></div>
+<div class="ls-card ls-stack" style="max-width: 360px"><h3 class="ls-card__title">Sort bills</h3><div class="ls-stack" role="radiogroup" aria-label="Sort by"><label class="ls-check"><input type="radio" name="bill-sort" checked>Due date, soonest first</label><label class="ls-check"><input type="radio" name="bill-sort">Due date, latest first</label><label class="ls-check"><input type="radio" name="bill-sort">Amount, largest first</label><label class="ls-check"><input type="radio" name="bill-sort">Name, A to Z</label></div></div>
+```
+
 ## Stepper
 
 Moves a list through time one period at a time: Budget's month, Meals' week. Previous, the current period, Next, and a way back to now when you have stepped away.
@@ -1473,6 +1585,25 @@ The Date picker's month grid, filled with what happens on each day (#127): `div.
 <tr><td class="ls-calendar__day" role="gridcell" tabindex="-1" aria-label="23 November"><span class="ls-calendar__n">23</span><span class="ls-calendar__dots" aria-hidden="true"></span></td><td class="ls-calendar__day" role="gridcell" tabindex="-1" aria-label="24 November, 3 things"><span class="ls-calendar__n">24</span><span class="ls-calendar__dots" aria-hidden="true"><span class="ls-calendar__dot ls-chart__series-2"></span><span class="ls-calendar__dot ls-chart__series-1"></span><span class="ls-calendar__dot ls-chart__series-3"></span></span></td><td class="ls-calendar__day" role="gridcell" tabindex="-1" aria-label="25 November"><span class="ls-calendar__n">25</span><span class="ls-calendar__dots" aria-hidden="true"></span></td><td class="ls-calendar__day" role="gridcell" tabindex="-1" aria-label="26 November, 1 thing"><span class="ls-calendar__n">26</span><span class="ls-calendar__dots" aria-hidden="true"><span class="ls-calendar__dot ls-chart__series-2"></span></span></td><td class="ls-calendar__day" role="gridcell" tabindex="-1" aria-label="27 November"><span class="ls-calendar__n">27</span><span class="ls-calendar__dots" aria-hidden="true"></span></td><td class="ls-calendar__day" role="gridcell" tabindex="0" aria-current="date" aria-label="28 November, 2 things"><span class="ls-calendar__n">28</span><span class="ls-calendar__dots" aria-hidden="true"><span class="ls-calendar__dot ls-chart__series-1"></span><span class="ls-calendar__dot ls-chart__series-2"></span></span></td><td class="ls-calendar__day" role="gridcell" tabindex="-1" aria-label="29 November, 1 thing"><span class="ls-calendar__n">29</span><span class="ls-calendar__dots" aria-hidden="true"><span class="ls-calendar__dot ls-chart__series-3"></span></span></td></tr>
 <tr><td class="ls-calendar__day" role="gridcell" tabindex="-1" aria-selected="true" aria-label="30 November, 5 things"><span class="ls-calendar__n">30</span><span class="ls-calendar__dots" aria-hidden="true"><span class="ls-calendar__dot ls-chart__series-1"></span><span class="ls-calendar__dot ls-chart__series-2"></span><span class="ls-calendar__dot ls-chart__series-3"></span><span class="ls-calendar__more">+2</span></span></td><td></td><td></td><td></td><td></td><td></td><td></td></tr>
 </tbody></table></div>
+```
+
+## Days
+
+A run of dated things as a row of days (#121), for a month's bills at a glance on Budget's overview (decided 28 November). `ol.ls-days` (`aria-label` naming the period) holds a `li` per day with something on it, each a `button.ls-days__day`: `span.ls-days__weekday`, the date, and `span.ls-days__dots` (`aria-hidden`) with a `span.ls-days__dot` per thing in its status (`--danger` overdue, `--warning` due soon, `--success` paid, none for upcoming).
+
+- The button's `aria-label` says the day and its things in words ("Tuesday 24 November: Window cleaner, overdue"); status is never the dot alone.
+- Today is `aria-current="date"` and ringed. The row scrolls sideways inside itself, starting with today in view.
+- A tap opens the day in a sheet on a phone and a dialog elsewhere, listing its things as in Agenda.
+- Days come from `groupByDay` in `days.js`; for a list of days with their things in full, use Agenda.
+
+```html
+<ol class="ls-days" aria-label="Bills in November" style="max-width: 360px">
+<li><button class="ls-days__day" type="button" aria-label="Friday 6 November: Mortgage, paid"><span class="ls-days__weekday">Fri</span>6<span class="ls-days__dots" aria-hidden="true"><span class="ls-days__dot ls-days__dot--success"></span></span></button></li>
+<li><button class="ls-days__day" type="button" aria-label="Tuesday 24 November: Window cleaner, overdue"><span class="ls-days__weekday">Tue</span>24<span class="ls-days__dots" aria-hidden="true"><span class="ls-days__dot ls-days__dot--danger"></span></span></button></li>
+<li><button class="ls-days__day" type="button" aria-current="date" aria-label="Today, Saturday 28 November: nothing due"><span class="ls-days__weekday">Sat</span>28<span class="ls-days__dots" aria-hidden="true"></span></button></li>
+<li><button class="ls-days__day" type="button" aria-label="Monday 30 November: Council tax, due soon"><span class="ls-days__weekday">Mon</span>30<span class="ls-days__dots" aria-hidden="true"><span class="ls-days__dot ls-days__dot--warning"></span></span></button></li>
+<li><button class="ls-days__day" type="button" aria-label="Friday 4 December: Broadband and Water, upcoming"><span class="ls-days__weekday">Fri</span>4<span class="ls-days__dots" aria-hidden="true"><span class="ls-days__dot"></span><span class="ls-days__dot"></span></span></button></li>
+</ol>
 ```
 
 ## Dialog
@@ -1982,6 +2113,14 @@ Example markup:
 
 ```html
 <a href="#">Council tax<span class="ls-sr-only"> (opens in a dialog)</span></a>
+```
+
+## Showing by width
+
+`ls-phone-only` shows an element at 640px and below only, and `ls-wide-only` above 640px only (#121), the same line every phone rule in the system uses. Each only hides, so the element keeps its own display where it shows. For a table's columns between the two, use columns that give way (Table) rather than a breakpoint of the page's own.
+
+```html
+<p><span class="ls-wide-only">Shown above 640px.</span><span class="ls-phone-only">Shown at 640px and below.</span></p>
 ```
 
 ## Chart
