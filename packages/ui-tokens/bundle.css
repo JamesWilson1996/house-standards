@@ -277,6 +277,27 @@ code, kbd { font-family: var(--font-mono); font-size: 0.8125rem; background: var
 .ls-more { display: flex; flex-direction: column; align-items: center; gap: var(--space-2); padding-block: var(--space-4); }
 .ls-more__count { margin: 0; font: 400 0.8125rem/1.125rem var(--font-sans); font-variant-numeric: tabular-nums; color: var(--ink-muted); }
 
+/* ---------- Media (a photo at a fixed shape, #124) ---------- */
+/* The box keeps its shape before the image arrives, so nothing moves when it does. It shows surface-sunken, or the photo's main colour
+   when the API sends one (--ls-media-tone), until revealImage() fades the image in over motion-base; one the browser already has shows at
+   once. A failed image keeps its alt text for screen readers and shows an icon on surface-sunken. In dark theme photos dim to 88%
+   (media-dim) so they don't glare. */
+.ls-media { position: relative; display: block; overflow: hidden; aspect-ratio: 4 / 3; border-radius: var(--radius-md); background: var(--ls-media-tone, var(--surface-sunken)); }
+.ls-media--square { aspect-ratio: 1; }
+.ls-media--wide { aspect-ratio: 16 / 9; }
+.ls-media > img { display: block; width: 100%; height: 100%; object-fit: cover; opacity: 0; filter: brightness(var(--media-dim)); transition: opacity var(--motion-base) var(--ease-enter); }
+.ls-media--loaded > img { opacity: 1; }
+.ls-media--cached > img { transition: none; }
+.ls-media--failed { background: var(--surface-sunken); }
+.ls-media__failed { position: absolute; inset: 0; display: none; flex-direction: column; align-items: center; justify-content: center; gap: var(--space-1); padding: var(--space-2);
+  font: 400 0.8125rem/1.125rem var(--font-sans); color: var(--ink-muted); text-align: center; }
+.ls-media__failed svg { flex: none; width: 24px; height: 24px; }
+.ls-media--failed .ls-media__failed { display: flex; }
+/* Radius follows where it sits: a row's lead is a 44px square with only the icon when it fails, and a card's cover runs to its edges. */
+.ls-list__lead > .ls-media { width: 44px; aspect-ratio: 1; border-radius: var(--radius-sm); }
+.ls-list__lead > .ls-media .ls-media__failed > span { display: none; }
+.ls-card > .ls-media:first-child { margin: calc(var(--space-4) * -1) calc(var(--space-4) * -1) var(--space-4); border-radius: calc(var(--radius-lg) - 1px) calc(var(--radius-lg) - 1px) 0 0; }
+
 /* ---------- Avatar ---------- */
 .ls-avatar { display: inline-grid; place-items: center; flex: none; width: 32px; height: 32px; border-radius: var(--radius-pill); font: 600 0.8125rem/1 var(--font-sans);
   background: var(--sage); color: var(--on-sage); }
@@ -332,6 +353,26 @@ code, kbd { font-family: var(--font-mono); font-size: 0.8125rem; background: var
   /* 36px buttons with a 44px hit area, so a row stays compact. */
   .ls-list__end .ls-btn { height: 36px; }
   .ls-list__end .ls-btn::after { content: ""; position: absolute; inset: -4px 0; }
+}
+
+/* ---------- Selection (acting on several items at once, #125) ---------- */
+/* While selecting, each row's lead is an ls-check with ls-list__select, and a selected row tints accent-soft; rows don't move. The bar
+   rises from the bottom like a toast, above the tab bar on a phone, and the page's last rows scroll clear of it. A floating primary
+   action steps aside while it shows. */
+.ls-list__row:has(.ls-list__select input:checked) { background: var(--accent-soft); }
+.ls-selectbar { position: fixed; z-index: 30; left: var(--overlay-margin); right: var(--overlay-margin); bottom: calc(var(--space-5) + env(safe-area-inset-bottom));
+  display: flex; align-items: center; gap: var(--space-1); max-width: var(--toast-width); min-height: var(--toast-min-height); margin-inline: auto;
+  padding: var(--space-1) var(--space-1) var(--space-1) var(--space-4); font: 400 0.9375rem/1.375rem var(--font-sans); color: var(--on-toast); background: var(--toast);
+  border-radius: var(--radius-md); box-shadow: var(--shadow-md); animation: ls-rise var(--motion-base) var(--ease-enter); }
+.ls-selectbar__count { flex: 1; min-width: 0; margin: var(--space-2) 0; font-weight: 600; }
+.ls-selectbar__action { flex: none; min-width: 44px; height: 44px; padding: 0 var(--space-3); border: 0; border-radius: var(--radius-md); background: transparent;
+  font: 600 0.9375rem/1.375rem var(--font-sans); color: var(--toast-action); cursor: pointer; }
+@media (hover: hover) { .ls-selectbar__action:hover { text-decoration: underline; text-underline-offset: 2px; } }
+.ls-selectbar--leaving { animation: ls-leave var(--motion-quick) var(--ease-exit) forwards; }
+.ls-main:has(.ls-selectbar) { padding-bottom: calc(var(--toast-min-height) + var(--space-5)); }
+@media (max-width: 640px) {
+  :root:has(.ls-tabbar) .ls-selectbar { bottom: calc(var(--tabbar-height) + env(safe-area-inset-bottom) + var(--space-2)); }
+  :root:has(.ls-selectbar) .ls-page-header__primary { display: none; }
 }
 
 /* ---------- Date chip (a day in a list row) ---------- */
@@ -518,6 +559,46 @@ html[data-launch="again"] .ls-launch__mark path { animation: none; }
   :root:has(.ls-tabbar) .ls-page-header__primary { position: fixed; z-index: 20; right: var(--space-4); bottom: calc(var(--tabbar-height) + env(safe-area-inset-bottom) + var(--space-4));
     height: var(--fab-height); padding: 0 var(--space-5); border-radius: var(--radius-pill); box-shadow: var(--shadow-md); transition: translate var(--motion-base) var(--ease-enter); }
   :root:has(.ls-tabbar):has(.ls-toast) .ls-page-header__primary { translate: 0 calc(-1 * (var(--toast-min-height) + var(--space-2))); }
+}
+
+/* ---------- Split (the list and the open record side by side on a wide screen, #122) ---------- */
+/* From 1200px (SPLIT_QUERY in motion.js) a record opens in the pane beside its list in place of a dialog: the list takes 1 part and the
+   pane 1.3, and the page drops its content-width cap. The pane sticks while the list scrolls, and scrolls on its own when it is taller
+   than the screen. Narrower, the pane is hidden and the record opens in its ls-dialog as before. The open row's title carries
+   aria-current="true", which tints the row. */
+.ls-split__pane { display: none; }
+@media (min-width: 1200px) {
+  .ls-main:has(.ls-split) { max-width: none; }
+  .ls-split { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1.3fr); gap: var(--space-5); align-items: start; }
+  .ls-split__pane { position: sticky; top: var(--space-5); display: flex; flex-direction: column; min-height: 240px; max-height: calc(100dvh - 2 * var(--space-5)); overflow-y: auto;
+    padding: var(--space-5); background: var(--surface); border: 1px solid var(--line); border-radius: var(--radius-lg); overscroll-behavior: contain; }
+  .ls-split .ls-list__row:has(.ls-list__title[aria-current="true"]) { background: var(--accent-soft); }
+  .ls-split .ls-list__title[aria-current="true"] { color: var(--on-accent-soft); }
+}
+.ls-split__body { display: flex; flex-direction: column; gap: var(--space-4); }
+.ls-split__head { display: flex; align-items: flex-start; gap: var(--space-2); }
+.ls-split__title { flex: 1; min-width: 0; margin: 0; font: 700 1.375rem/1.75rem var(--font-sans); color: var(--ink); overflow-wrap: anywhere; }
+.ls-split__empty { margin: auto 0; text-align: center; font: 400 0.9375rem/1.375rem var(--font-sans); color: var(--ink-muted); }
+
+/* ---------- Top bar (a phone page's Back and its compact title, #123) ---------- */
+/* Phones only. The bar is the page's, so it moves with the page on navigation. It sticks at the top, and the page's tab row sticks under
+   it. Once the large title has scrolled under the bar, compactTitle() in motion.js adds ls-topbar--titled: the title rises 8px as it
+   fades in over motion-quick, and a hairline shows under the bar. */
+.ls-topbar { display: none; }
+@media (max-width: 640px) {
+  .ls-topbar { position: sticky; top: 0; z-index: 11; display: grid; grid-template-columns: 44px minmax(0, 1fr) 44px; align-items: center; height: 44px;
+    margin-bottom: var(--space-2); background: var(--bg); box-shadow: 0 1px 0 transparent; transition: box-shadow var(--motion-quick) ease; }
+  .ls-topbar__back { grid-column: 1; display: grid; place-items: center; width: 44px; height: 44px; margin-left: -11px; border-radius: var(--radius-pill); color: var(--link); }
+  .ls-topbar__back svg { width: 22px; height: 22px; }
+  .ls-topbar__title { grid-column: 2; margin: 0; font: 600 1.0625rem/1.5rem var(--font-sans); color: var(--ink); text-align: center; overflow: hidden; text-overflow: ellipsis; white-space: nowrap;
+    opacity: 0; translate: 0 8px; transition: opacity var(--motion-quick) ease, translate var(--motion-quick) var(--ease-enter); }
+  .ls-topbar--titled { box-shadow: 0 1px 0 var(--line); }
+  .ls-topbar--titled .ls-topbar__title { opacity: 1; translate: none; }
+  .ls-main:has(> .ls-topbar) .ls-page-header__tabs { top: 44px; }
+  /* What sticks at the top of a phone page, so an agenda's day headings stick below it. */
+  .ls-main:has(> .ls-topbar) { --ls-stuck-top: 44px; }
+  .ls-main:has(.ls-page-header__tabs) { --ls-stuck-top: 45px; }
+  .ls-main:has(> .ls-topbar):has(.ls-page-header__tabs) { --ls-stuck-top: 89px; }
 }
 
 /* ---------- Quick add (one line that adds an item and clears, with suggestions under it) ---------- */
@@ -775,6 +856,30 @@ html:has(.ls-dialog:modal) { overflow: hidden; }
   .ls-dialog .ls-calendar__grid { width: calc(100% + 4px); }
 }
 
+/* ---------- Agenda (days in order, each with its dated things from every module, #127) ---------- */
+/* Each day is a heading and an ls-list. The heading sticks while its things scroll under it, below a phone's top bar or stuck tab row,
+   and the next day's heading takes its place. A thing's lead is its module's icon. */
+.ls-agenda { display: flex; flex-direction: column; }
+.ls-agenda__day { position: sticky; top: var(--ls-stuck-top, 0px); z-index: 9; display: flex; align-items: center; gap: var(--space-2); margin: 0; padding: var(--space-2) 0;
+  background: var(--bg); font: 600 0.8125rem/1.125rem var(--font-sans); color: var(--ink-muted); }
+.ls-agenda__day--today { color: var(--ink); }
+.ls-agenda > .ls-list { margin-bottom: var(--space-4); }
+.ls-agenda .ls-list__lead > svg { width: 20px; height: 20px; color: var(--ink-muted); }
+
+/* A month of events (#127): the days fill the width, each with up to three dots in its things' module colours (ls-chart__series-1 to -5)
+   and +n beyond, and a tap opens the day in a sheet. The dots are aria-hidden; the day's aria-label counts its things. */
+.ls-calendar--events .ls-calendar__grid { width: calc(100% + 4px); table-layout: fixed; }
+.ls-calendar--events .ls-calendar__day { width: auto; height: 52px; padding: 6px 0 4px; border-radius: var(--radius-md); vertical-align: top; }
+.ls-calendar--events .ls-calendar__day[aria-current="date"] { box-shadow: none; }
+.ls-calendar__n { display: grid; place-items: center; width: 28px; height: 28px; margin: 0 auto; border-radius: var(--radius-pill); }
+.ls-calendar__day[aria-current="date"] .ls-calendar__n { box-shadow: inset 0 0 0 1.5px var(--accent); }
+.ls-calendar__day[aria-selected="true"] .ls-calendar__n { box-shadow: none; }
+.ls-calendar__dots { display: flex; align-items: center; justify-content: center; gap: 3px; height: 8px; margin-top: 2px; }
+.ls-calendar__dot { width: 5px; height: 5px; border-radius: 50%; background: var(--ls-series); }
+.ls-calendar__day[aria-selected="true"] .ls-calendar__dot { box-shadow: 0 0 0 1px var(--on-accent); }
+.ls-calendar__more { font: 600 0.625rem/8px var(--font-sans); color: var(--ink-muted); }
+.ls-calendar__day[aria-selected="true"] .ls-calendar__more { color: var(--on-accent); }
+
 /* ---------- Empty state (what appears here, and one way to start) ---------- */
 .ls-empty { display: flex; flex-direction: column; align-items: center; gap: var(--space-3); padding: var(--space-7) var(--space-4); text-align: center;
   border: 1px dashed var(--line-strong); border-radius: var(--radius-lg); }
@@ -789,6 +894,20 @@ html:has(.ls-dialog:modal) { overflow: hidden; }
 @media (max-width: 640px) {
   .ls-empty { padding: var(--space-6) var(--space-4); }
 }
+
+/* ---------- Setup list (a new account's first steps, on its home page, #132) ---------- */
+/* An ls-card with its title and More, a progress bar, then the steps as ls-list rows flush with the card's edges. A step the API marks
+   done takes ls-list__row--done: its tick fills and its words go muted and struck through. */
+.ls-setup { display: flex; flex-direction: column; gap: var(--space-3); }
+.ls-setup__head { display: flex; align-items: flex-start; gap: var(--space-2); }
+.ls-setup__head > .ls-card__title { flex: 1; min-width: 0; margin: 0; }
+.ls-setup > .ls-list { margin: 0 calc(var(--space-4) * -1) calc(var(--space-4) * -1); border: 0; border-top: 1px solid var(--line); border-radius: 0 0 var(--radius-lg) var(--radius-lg); background: transparent; }
+.ls-setup__tick { display: grid; place-items: center; width: 22px; height: 22px; border: 1.5px solid var(--line-strong); border-radius: 50%; color: var(--surface); }
+.ls-setup__tick svg { width: 14px; height: 14px; opacity: 0; }
+.ls-list__row--done .ls-setup__tick { background: var(--success-ink); border-color: var(--success-ink); }
+.ls-list__row--done .ls-setup__tick svg { opacity: 1; }
+/* The finished list's done state is the card's own content, so it drops the dashed box it has on a page. */
+.ls-setup > .ls-empty { border: 0; padding: var(--space-5) var(--space-4); }
 
 /* ---------- Loading (placeholders where the content will be) ---------- */
 /* Hidden for motion-wait, so a fast load never flashes them. The placeholders sit in the real component, so content lands where they were. */
@@ -853,6 +972,17 @@ html:has(.ls-dialog:modal) { overflow: hidden; }
 .ls-chart__series-3 { --ls-series: var(--chart-3); }
 .ls-chart__series-4 { --ls-series: var(--chart-4); }
 .ls-chart__series-5 { --ls-series: var(--chart-5); }
+/* Picking out a series (#120): hovering or focusing its legend key, or tapping it on a phone, fades every other series to 35% over
+   motion-quick (pickFromLegend in motion.js). The bar under the pointer or crosshair (ls-chart__bar--current) stays full while the rest
+   dim to 60%. Lines and points move to new values with moveLine. */
+.ls-chart__plot :is(g, .ls-chart__line, .ls-chart__point, .ls-chart__label) { transition: opacity var(--motion-quick) ease; }
+.ls-chart__bar { transition: opacity var(--motion-quick) ease; }
+.ls-chart__faded { opacity: 0.35; }
+.ls-chart__plot:has(.ls-chart__bar--current) .ls-chart__bar:not(.ls-chart__bar--current) { opacity: 0.6; }
+button.ls-chart__key { position: relative; margin: 0; padding: 0; border: 0; border-radius: var(--radius-sm); background: none; font: inherit; color: inherit; cursor: pointer; }
+button.ls-chart__key::after { content: ""; position: absolute; inset: -6px -4px; }
+button.ls-chart__key[aria-pressed="true"] { color: var(--ink); font-weight: 600; }
+@media (max-width: 640px), (pointer: coarse) { button.ls-chart__key::after { inset: -13px -6px; } }
 
 /* ---------- Motion (durations come from the motion tokens, which drop to 0ms under prefers-reduced-motion) ---------- */
 @keyframes ls-fade { from { opacity: 0; } }
@@ -899,13 +1029,29 @@ html:has(.ls-dialog:modal) { overflow: hidden; }
 /* Within a place (a page's tabs, the board's column tabs, a stepper's period), apps mark the navigation ls-tab and wrap the part that
    changes in ls-tab-panel. The page header and tabs stay put; only the panel fades through, with no scale. The panel is named only during an
    ls-tab transition, so between places it fades with the page. Without a panel the page swaps at once. */
-html:active-view-transition-type(ls-tab) .ls-tab-panel { view-transition-name: ls-tab-panel; }
-html:active-view-transition-type(ls-tab)::view-transition-old(ls-page) { animation: none; opacity: 0; }
-html:active-view-transition-type(ls-tab)::view-transition-new(ls-page) { animation: none; }
-html:active-view-transition-type(ls-tab)::view-transition-group(ls-page) { animation: none; }
+html:active-view-transition-type(ls-tab, ls-period-next, ls-period-previous) .ls-tab-panel { view-transition-name: ls-tab-panel; }
+html:active-view-transition-type(ls-pane) .ls-split__body { view-transition-name: ls-tab-panel; }
+html:active-view-transition-type(ls-tab, ls-pane, ls-period-next, ls-period-previous)::view-transition-old(ls-page) { animation: none; opacity: 0; }
+html:active-view-transition-type(ls-tab, ls-pane, ls-period-next, ls-period-previous)::view-transition-new(ls-page) { animation: none; }
+html:active-view-transition-type(ls-tab, ls-pane, ls-period-next, ls-period-previous)::view-transition-group(ls-page) { animation: none; }
 ::view-transition-group(ls-tab-panel) { animation: none; } /* takes the new panel's size at once; the old one fades out over it */
 ::view-transition-old(ls-tab-panel) { animation: ls-fade-out var(--motion-quick) var(--ease-exit) both; }
 ::view-transition-new(ls-tab-panel) { animation: ls-fade var(--motion-base) var(--ease-enter) var(--motion-quick) both; }
+
+/* Another period pages sideways (decided 28 November, #126), from a swipe or the stepper's buttons alike (swipePeriod and periodMotion in
+   motion.js): the old period slides out as the new one slides in from the side it lies on, over motion-travel. A swipe starts both from
+   where the finger let go (--ls-swipe-from). The group clips them to the panel, so nothing slides over the sidebar or the header. The panel
+   has touch-action: pan-y (ls-swipe), so up and down stay the page's scroll. Tabs still fade. */
+.ls-swipe { touch-action: pan-y; }
+@keyframes ls-period-off-left { from { translate: var(--ls-swipe-from, 0px) 0; } to { translate: -100% 0; } }
+@keyframes ls-period-on-right { from { translate: calc(100% + var(--ls-swipe-from, 0px)) 0; } }
+@keyframes ls-period-off-right { from { translate: var(--ls-swipe-from, 0px) 0; } to { translate: 100% 0; } }
+@keyframes ls-period-on-left { from { translate: calc(-100% + var(--ls-swipe-from, 0px)) 0; } }
+html:active-view-transition-type(ls-period-next, ls-period-previous)::view-transition-group(ls-tab-panel) { overflow: clip; }
+html:active-view-transition-type(ls-period-next)::view-transition-old(ls-tab-panel) { animation: ls-period-off-left var(--motion-travel) var(--ease-enter) both; }
+html:active-view-transition-type(ls-period-next)::view-transition-new(ls-tab-panel) { animation: ls-period-on-right var(--motion-travel) var(--ease-enter) both; }
+html:active-view-transition-type(ls-period-previous)::view-transition-old(ls-tab-panel) { animation: ls-period-off-right var(--motion-travel) var(--ease-enter) both; }
+html:active-view-transition-type(ls-period-previous)::view-transition-new(ls-tab-panel) { animation: ls-period-on-left var(--motion-travel) var(--ease-enter) both; }
 
 /* Opening something one level down (ls-drill) and Back (ls-back), the same at every width (decided 9 November): the new page slides over
    the old one from the right edge in motion-travel, and Back slides it off again in motion-base to show the parent underneath. Only the
@@ -999,6 +1145,8 @@ html:active-view-transition-type(ls-launch)::view-transition-old(ls-page) { anim
 .ls-amount > * { grid-area: 1 / 1; }
 .ls-amount__old { animation: ls-roll-out var(--motion-quick) var(--ease-exit) forwards; pointer-events: none; }
 .ls-amount__new { animation: ls-roll-in var(--motion-base) var(--ease-enter) both; }
+/* Old and new share the cell, as wide as the wider: each keeps the edge its text is read from, so a right-aligned figure rolls in place. */
+:is(.num, .ls-list__value) .ls-amount { justify-items: end; }
 
 /* A toast with an action shows how long it stays: a hairline along its bottom edge empties over motion-toast. toastTimer() in motion.js
    adds ls-toast--held while the pointer is over the toast or focus is inside, which pauses the line and the timer together. Under reduced
@@ -1088,9 +1236,9 @@ html:active-view-transition-type(ls-origin-back)::view-transition-group(ls-origi
 
 /* A chart's bar drawn at the plot's full height with --ls-bar (0 to 1) grows or shrinks to a new value over motion-base, after a command
    or a change of period while the chart stays on the page. It scales from its baseline, and non-scaling-stroke keeps the 2px gap.
-   The first render shows the values with no motion. Lines and points change at once. */
+   The first render shows the values with no motion. Lines and points move with moveLine (#120). */
 .ls-chart__bar--scaled { transform-box: fill-box; transform-origin: 50% 100%; scale: 1 var(--ls-bar, 0); vector-effect: non-scaling-stroke;
-  transition: scale var(--motion-base) var(--ease-enter); }
+  transition: scale var(--motion-base) var(--ease-enter), opacity var(--motion-quick) ease; }
 
 /* Changing the theme crossfades the whole window over motion-base (switchTheme in motion.js). Nothing moves, so nothing is named. */
 html:active-view-transition-type(ls-theme) :is(.ls-main, .ls-auth, .ls-tabbar, .ls-toasts) { view-transition-name: none; }
@@ -1151,6 +1299,10 @@ html:active-view-transition-type(ls-theme)::view-transition-new(root) { animatio
   .ls-table tr[aria-selected="true"] td { outline: 2px solid Highlight; outline-offset: -2px; }
   .ls-week__day--today { outline: 2px solid Highlight; outline-offset: -2px; }
   .ls-calendar__day[aria-current="date"] { outline: 2px solid CanvasText; outline-offset: -2px; }
+  /* A selected row, the row open in a split pane, and a finished setup step's tick. */
+  .ls-list__row:has(.ls-list__select input:checked), .ls-split .ls-list__row:has(.ls-list__title[aria-current="true"]) { outline: 2px solid Highlight; outline-offset: -2px; }
+  .ls-list__row--done .ls-setup__tick { forced-color-adjust: none; background: Highlight; border-color: Highlight; color: HighlightText; }
+  .ls-calendar__dot { forced-color-adjust: none; background: CanvasText; }
   .ls-calendar__day[aria-disabled="true"] { forced-color-adjust: none; color: GrayText; }
   .ls-column--drop, .ls-tab--drop { outline: 2px dashed Highlight; outline-offset: -2px; }
   /* Only the selected tab is underlined; the others' transparent border would otherwise show. */

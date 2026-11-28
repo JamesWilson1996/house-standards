@@ -33,6 +33,19 @@ import {
   EDGE_ZONE_PX,
   MAX_SCROLL_STEP_PX,
   MOTION_WAIT_MS,
+  moveLine,
+  pickFromLegend,
+  rollAmount,
+  swipePeriod,
+  periodMotion,
+  PERIOD_NEXT,
+  PERIOD_PREVIOUS,
+  SWIPE_STEP_PX,
+  FLICK_MIN_PX,
+  FLICK_PX_PER_MS,
+  compactTitle,
+  revealImage,
+  SPLIT_QUERY,
 } from "./motion.js";
 
 const VIEWPORT = { width: 400, height: 800 };
@@ -1106,4 +1119,322 @@ test("toastTimer with keep never ends the toast and drops the countdown (#129)",
   t.mock.timers.tick(TOAST_MS * 10);
   assert.equal(ended, 0);
   assert.equal(toast.classList.contains("ls-toast--kept"), true);
+});
+
+// ---------- Charts and amounts (#120) ----------
+
+// Animation frames that run when the test says, at the time it gives.
+const withTimedFrames = (t) => {
+  let due = new Map();
+  let id = 0;
+  globalThis.requestAnimationFrame = (fn) => (due.set(++id, fn), id);
+  globalThis.cancelAnimationFrame = (frame) => due.delete(frame);
+  t.after(() => {
+    delete globalThis.requestAnimationFrame;
+    delete globalThis.cancelAnimationFrame;
+  });
+  return (now) => {
+    const run = [...due.values()];
+    due = new Map();
+    for (const fn of run) fn(now);
+    return run.length;
+  };
+};
+
+test("moveLine draws the values in between on ease-enter each frame, and the new values last (#120)", (t) => {
+  const frame = withTimedFrames(t);
+  const drawn = [];
+  const to = [[0, 100], [1, 0]];
+  moveLine([[0, 0], [1, 100]], to, (values) => drawn.push(values), page);
+  assert.equal(drawn.length, 0);
+  frame(1000);
+  assert.deepEqual(drawn[0], [[0, 0], [1, 100]]);
+  frame(1000 + BASE_MS / 2);
+  const [[, rising], [, falling]] = drawn[1];
+  // ease-enter is an ease out: halfway through the time, the line is well past halfway.
+  assert.ok(rising > 70 && rising < 100, `rising ${rising}`);
+  assert.ok(Math.abs(rising + falling - 100) < 1e-9);
+  frame(1000 + BASE_MS);
+  assert.equal(drawn.at(-1), to);
+  assert.equal(frame(1000 + BASE_MS * 2), 0);
+});
+
+test("moveLine draws the new values at once under reduced motion, or when a point was added", (t) => {
+  withTimedFrames(t);
+  const drawn = [];
+  motionBase = "0ms";
+  moveLine([1, 2], [3, 4], (values) => drawn.push(values), page);
+  motionBase = `${BASE_MS}ms`;
+  moveLine([1, 2], [3, 4, 5], (values) => drawn.push(values), page);
+  assert.deepEqual(drawn, [[3, 4], [3, 4, 5]]);
+});
+
+test("moveLine stops where it is when cancelled, so the next move starts from what was drawn", (t) => {
+  const frame = withTimedFrames(t);
+  const drawn = [];
+  const stop = moveLine([0], [100], (values) => drawn.push(values), page);
+  frame(0);
+  frame(BASE_MS / 3);
+  stop();
+  assert.equal(frame(BASE_MS), 0);
+  assert.equal(drawn.length, 2);
+  assert.ok(drawn[1][0] > 0 && drawn[1][0] < 100);
+});
+
+// An event whose target (and relatedTarget) the test chooses, as a real one bubbling up from a legend key would have.
+const fire = (el, type, props = {}) => {
+  const event = new Event(type);
+  for (const [key, value] of Object.entries(props)) Object.defineProperty(event, key, { value });
+  el.dispatchEvent(event);
+};
+const legendKeys = () => {
+  const legend = new EventTarget();
+  const keys = ["spent", "budget"].map((series) => {
+    const key = { dataset: { series }, attrs: {}, setAttribute: (name, value) => (key.attrs[name] = value) };
+    key.closest = () => key;
+    return key;
+  });
+  return { legend, keys };
+};
+
+test("pickFromLegend picks a series while a mouse is over its key or it has focus, and lets go after (#120)", () => {
+  const { legend, keys: [spent, budget] } = legendKeys();
+  const picks = [];
+  pickFromLegend(legend, (series) => picks.push(series));
+  fire(legend, "pointerover", { target: spent, pointerType: "mouse" });
+  fire(legend, "pointerout", { target: spent, relatedTarget: null, pointerType: "mouse" });
+  fire(legend, "focusin", { target: budget });
+  fire(legend, "focusout", { target: budget, relatedTarget: spent });
+  fire(legend, "focusin", { target: spent });
+  fire(legend, "focusout", { target: spent, relatedTarget: null });
+  assert.deepEqual(picks, ["spent", null, "budget", "spent", null]);
+});
+
+test("pickFromLegend ignores a finger passing over, and a tap presses the key until it is tapped again", () => {
+  const { legend, keys: [spent, budget] } = legendKeys();
+  const picks = [];
+  const stop = pickFromLegend(legend, (series) => picks.push(series));
+  fire(legend, "pointerover", { target: spent, pointerType: "touch" });
+  assert.deepEqual(picks, []);
+  fire(legend, "click", { target: spent });
+  assert.equal(spent.attrs["aria-pressed"], "true");
+  fire(legend, "click", { target: budget });
+  assert.deepEqual([spent.attrs["aria-pressed"], budget.attrs["aria-pressed"]], ["false", "true"]);
+  fire(legend, "pointerout", { target: budget, relatedTarget: null, pointerType: "mouse" });
+  fire(legend, "click", { target: budget });
+  assert.deepEqual(picks, ["spent", "budget", null]);
+  stop();
+  fire(legend, "click", { target: spent });
+  assert.equal(picks.length, 3);
+});
+
+// An ls-amount with just enough DOM for rollAmount: its text, its spans, and replacing them.
+const fakeAmount = (text) => {
+  const amount = {
+    text,
+    children: [],
+    get textContent() { return this.children.length ? this.children.map((c) => c.textContent).join("") : this.text; },
+    querySelectorAll(selector) { return this.children.filter((c) => c.className === selector.slice(1)); },
+    querySelector(selector) { return this.querySelectorAll(selector)[0] ?? null; },
+    replaceChildren(...nodes) { this.children = nodes; for (const node of nodes) node.parent = this; },
+  };
+  document.createElement = () => {
+    const span = { className: "", textContent: "", attrs: {}, setAttribute: (name, value) => (span.attrs[name] = value) };
+    span.remove = () => { if (span.parent) span.parent.children = span.parent.children.filter((c) => c !== span); };
+    return span;
+  };
+  return amount;
+};
+const spans = (amount) => amount.children.map((c) => [c.className, c.textContent]);
+
+test("rollAmount rolls from the value on screen, and a quick second change never lines the old values up side by side (#120)", async () => {
+  const amount = fakeAmount("£2,140");
+  const first = rollAmount(amount, "£2,905");
+  assert.deepEqual(spans(amount), [["ls-amount__old", "£2,140"], ["ls-amount__new", "£2,905"]]);
+  assert.equal(amount.children[0].attrs["aria-hidden"], "true");
+  rollAmount(amount, "£1,860");
+  assert.deepEqual(spans(amount), [["ls-amount__old", "£2,905"], ["ls-amount__new", "£1,860"]]);
+  await first;
+  await Promise.resolve();
+  assert.deepEqual(spans(amount), [["ls-amount__new", "£1,860"]]);
+});
+
+test("rollAmount leaves the same value alone", async () => {
+  const amount = fakeAmount("£2,140");
+  await rollAmount(amount, "£2,140");
+  assert.deepEqual(amount.children, []);
+});
+
+// ---------- Paging a period by swiping (#126) ----------
+
+const SWIPE_START = { x: 200, y: 300 };
+const touch = (panel, type, x, y = SWIPE_START.y, props = {}) =>
+  panel.dispatchEvent(pointer(type, { pointerType: "touch", pointerId: 1, button: 0, clientX: x, clientY: y, ...props }));
+// A whole sideways drag: past the tolerance, then to `x`.
+const drag = (panel, x, { lift = true } = {}) => {
+  touch(panel, "pointerdown", SWIPE_START.x);
+  touch(panel, "pointermove", SWIPE_START.x + Math.sign(x - SWIPE_START.x) * (MOVE_TOLERANCE_PX + 2));
+  touch(panel, "pointermove", x);
+  if (lift) touch(panel, "pointerup", x);
+};
+const swipeSetup = ({ ends = [] } = {}) => {
+  const root = new FakeNode();
+  root.style.removeProperty = (name) => delete root.style.props[name];
+  document.documentElement = root;
+  const panel = new FakeNode({ width: 360 });
+  const steps = [];
+  swipePeriod(panel, { canStep: (direction) => !ends.includes(direction), step: (direction) => steps.push(direction) });
+  return { root, panel, steps };
+};
+const fakePeriodTransitions = () => {
+  const runs = [];
+  globalThis.ViewTransition = class { get types() { return null; } };
+  document.startViewTransition = ({ update, types }) => {
+    const run = { types, from: document.documentElement.style.props["--ls-swipe-from"] };
+    let finish;
+    run.finished = new Promise((resolve) => (finish = resolve));
+    run.end = finish;
+    update();
+    runs.push(run);
+    return run;
+  };
+  return runs;
+};
+
+test("swipePeriod moves the panel with the finger, then pages from where it let go in a view transition (#126)", async (t) => {
+  t.after(() => delete globalThis.ViewTransition);
+  const runs = fakePeriodTransitions();
+  const { root, panel, steps } = swipeSetup();
+  drag(panel, 120, { lift: false });
+  assert.equal(panel.style.translate, "-80px 0");
+  touch(panel, "pointerup", 120);
+  assert.deepEqual(runs.map((r) => [r.types, r.from]), [[[PERIOD_NEXT], "-80px"]]);
+  assert.deepEqual(steps, [1]);
+  assert.equal(panel.style.translate, "");
+  runs[0].end();
+  await new Promise((resolve) => setImmediate(resolve));
+  assert.equal(root.style.props["--ls-swipe-from"], undefined);
+});
+
+test("swipePeriod leaves a drag that starts up or down to the page's scroll, and never swipes for a mouse", () => {
+  const { panel, steps } = swipeSetup();
+  touch(panel, "pointerdown", SWIPE_START.x, SWIPE_START.y);
+  touch(panel, "pointermove", SWIPE_START.x + 3, SWIPE_START.y + 20);
+  touch(panel, "pointermove", SWIPE_START.x - 100, SWIPE_START.y + 30);
+  touch(panel, "pointerup", SWIPE_START.x - 100);
+  const mouse = { pointerType: "mouse" };
+  touch(panel, "pointerdown", SWIPE_START.x, SWIPE_START.y, mouse);
+  touch(panel, "pointermove", SWIPE_START.x - 100, SWIPE_START.y, mouse);
+  touch(panel, "pointerup", SWIPE_START.x - 100, SWIPE_START.y, mouse);
+  assert.equal(panel.style.translate, undefined);
+  assert.deepEqual(steps, []);
+});
+
+test("swipePeriod resists at the last period and settles back over motion-base", () => {
+  const { panel, steps } = swipeSetup({ ends: [-1] });
+  drag(panel, 280, { lift: false });
+  assert.equal(panel.style.translate, "20px 0");
+  touch(panel, "pointerup", 280);
+  assert.deepEqual(steps, []);
+  assert.equal(panel.style.translate, "");
+  assert.equal(panel.style.transition, `translate ${BASE_MS}ms ${EASING}`);
+});
+
+test("swipePeriod settles back from a short slow drag, but pages on a flick", (t) => {
+  t.mock.timers.enable({ apis: ["Date"], now: 0 });
+  const { panel, steps } = swipeSetup();
+  touch(panel, "pointerdown", SWIPE_START.x);
+  t.mock.timers.tick(100);
+  touch(panel, "pointermove", SWIPE_START.x - 10);
+  t.mock.timers.tick(100);
+  touch(panel, "pointermove", SWIPE_START.x - FLICK_MIN_PX - 6);
+  touch(panel, "pointerup", SWIPE_START.x - FLICK_MIN_PX - 6);
+  assert.deepEqual(steps, []);
+  touch(panel, "pointerdown", SWIPE_START.x);
+  t.mock.timers.tick(10);
+  touch(panel, "pointermove", SWIPE_START.x - 10);
+  t.mock.timers.tick(10);
+  touch(panel, "pointermove", SWIPE_START.x - FLICK_MIN_PX - 6);
+  touch(panel, "pointerup", SWIPE_START.x - FLICK_MIN_PX - 6);
+  // Without view transition types the period changes at once.
+  assert.deepEqual(steps, [1]);
+  assert.ok(SWIPE_STEP_PX > FLICK_MIN_PX + 6 && FLICK_PX_PER_MS > 0);
+});
+
+test("periodMotion gives the stepper's buttons the same paging as a swipe", () => {
+  assert.deepEqual([periodMotion(1), periodMotion(-1)], [PERIOD_NEXT, PERIOD_PREVIOUS]);
+  assert.deepEqual([PERIOD_NEXT, PERIOD_PREVIOUS], ["ls-period-next", "ls-period-previous"]);
+});
+
+// ---------- Compact title, images and the split view (#123, #124, #122) ----------
+
+test("compactTitle shows the bar's title once the large title has gone under the bar, and hides it on the way back (#123)", () => {
+  let seen;
+  globalThis.IntersectionObserver = class {
+    constructor(callback, options) { seen = { callback, options, observed: [], disconnected: false }; }
+    observe(el) { seen.observed.push(el); }
+    disconnect() { seen.disconnected = true; }
+  };
+  try {
+    const bar = new FakeNode({ height: 44 });
+    const title = new FakeNode();
+    const stop = compactTitle(bar, title);
+    assert.equal(seen.options.rootMargin, "-44px 0px 0px 0px");
+    assert.deepEqual(seen.observed, [title]);
+    const at = (isIntersecting, bottom) => seen.callback([{ isIntersecting, boundingClientRect: { bottom }, rootBounds: { top: 44 } }]);
+    at(false, 40);
+    assert.equal(bar.classList.contains("ls-topbar--titled"), true);
+    at(true, 70);
+    assert.equal(bar.classList.contains("ls-topbar--titled"), false);
+    // Below the screen (a short window) isn't under the bar.
+    at(false, 1200);
+    assert.equal(bar.classList.contains("ls-topbar--titled"), false);
+    stop();
+    assert.equal(seen.disconnected, true);
+  } finally {
+    delete globalThis.IntersectionObserver;
+  }
+});
+
+const fakeImage = ({ complete = false, naturalWidth = 0, src = "lasagne.jpg" } = {}) => {
+  const media = new FakeNode();
+  const img = Object.assign(new EventTarget(), { complete, naturalWidth, getAttribute: () => src, closest: () => media });
+  img.decode = () => Promise.resolve();
+  return { media, img };
+};
+const classesOf = (media) => ["ls-media--loaded", "ls-media--cached", "ls-media--failed"].filter((c) => media.classList.contains(c));
+
+test("revealImage fades the image in once it has decoded, and shows one the browser had at once (#124)", async () => {
+  const fresh = fakeImage();
+  revealImage(fresh.img);
+  assert.deepEqual(classesOf(fresh.media), []);
+  fresh.img.dispatchEvent(new Event("load"));
+  await Promise.resolve();
+  await Promise.resolve();
+  assert.deepEqual(classesOf(fresh.media), ["ls-media--loaded"]);
+  const cached = fakeImage({ complete: true, naturalWidth: 640 });
+  revealImage(cached.img);
+  assert.deepEqual(classesOf(cached.media), ["ls-media--loaded", "ls-media--cached"]);
+});
+
+test("revealImage shows the failed state for an error or a broken cached image, and stops listening when cleaned up", async () => {
+  const failing = fakeImage();
+  revealImage(failing.img);
+  failing.img.dispatchEvent(new Event("error"));
+  assert.deepEqual(classesOf(failing.media), ["ls-media--failed"]);
+  const broken = fakeImage({ complete: true, naturalWidth: 0 });
+  revealImage(broken.img);
+  assert.deepEqual(classesOf(broken.media), ["ls-media--failed"]);
+  const gone = fakeImage();
+  revealImage(gone.img)();
+  gone.img.dispatchEvent(new Event("load"));
+  await Promise.resolve();
+  await Promise.resolve();
+  assert.deepEqual(classesOf(gone.media), []);
+});
+
+test("SPLIT_QUERY is the width bundle.css opens the split pane at (#122)", () => {
+  const bundle = readFileSync(new URL("./bundle.css", import.meta.url), "utf8");
+  assert.equal(SPLIT_QUERY, "(min-width: 1200px)");
+  assert.ok(bundle.includes(`@media ${SPLIT_QUERY} {\n  .ls-main:has(.ls-split)`) || bundle.includes(`@media ${SPLIT_QUERY} {\r\n  .ls-main:has(.ls-split)`));
 });

@@ -14,6 +14,8 @@ What "finished" means for a change to a house frontend (#117). Walk it before a 
 | Keyboard only, shortcuts included | Tab through each changed page without a mouse: the skip link, visible focus on every control, `/`, `n`, `z` and `?` doing what Keyboard says, Escape closing what it should, and focus landing on the `h1` after each navigation |
 | A screen reader | NVDA (Windows) or TalkBack (Android) through the changed flow: names, states, live announcements (toasts, quick add) and the Move route for anything that drags |
 | Long-press on the app's own chrome | On a phone, long-press the tab bar, sidebar, buttons and chips: nothing is selected, and the installed app opens no link menu (#114) |
+| Swiping a period on a phone | On a phone, swipe a week or month sideways: the panel follows the finger and pages on, an up-and-down drag still scrolls, and the first and last periods resist and settle back (#126) |
+| Wide and narrow layouts of a list page | At 1199px and 1200px wide, open a record: a dialog below, the split pane from 1200px, with the same URL; at 375px, scroll a page one level down until its top bar shows the title (#122, #123) |
 | Installed-app shortcuts open their pages | Long-press the installed app's icon and open each shortcut from the manifest |
 | No console errors and no requests off the origin | DevTools Console and Network through the changed flow: no errors or warnings, and every request goes to the app's own origin (fonts included, #112) |
 | Real-user INP and LCP within budget | The app's real-user metrics: INP at the 75th percentile under 200ms, LCP under 2.5s, over the last 7 days on phones |

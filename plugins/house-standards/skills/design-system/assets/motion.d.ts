@@ -126,3 +126,51 @@ export interface PlaceMemory {
 
 /** Remembers each place's last page and scroll for the session. */
 export declare function placeMemory(): PlaceMemory;
+
+/** Values a line chart draws: numbers, or arrays of them nested as the chart needs. */
+export type LineValues = number | readonly LineValues[];
+
+/**
+ * Moves a line chart's values to new ones over motion-base (#120), calling `draw` each frame and with `to` last. A change of shape,
+ * or reduced motion, draws `to` at once. Returns a function that stops it where it is.
+ */
+export declare function moveLine<T extends LineValues>(from: T, to: T, draw: (values: T) => void, el?: Element): () => void;
+
+/** Calls `onPick` with the legend key's data-series on hover, focus or a press (aria-pressed), and null when none (#120). Returns a cleanup. */
+export declare function pickFromLegend(legend: Element, onPick: (series: string | null) => void): () => void;
+
+/** Rolls an ls-amount from the value on screen to `text`, dropping any old value still fading (#120). Resolves once the old one has gone. */
+export declare function rollAmount(amount: Element, text: string): Promise<void>;
+
+/** A sideways drag this far pages the period when let go. */
+export declare const SWIPE_STEP_PX: number;
+/** A flick pages from this far, at FLICK_PX_PER_MS or faster. */
+export declare const FLICK_MIN_PX: number;
+export declare const FLICK_PX_PER_MS: number;
+/** View transition types for another period. */
+export declare const PERIOD_NEXT: "ls-period-next";
+export declare const PERIOD_PREVIOUS: "ls-period-previous";
+
+/** 1 for the next period, -1 for the previous one. */
+export type PeriodDirection = 1 | -1;
+
+/** The view transition type for stepping a period by its buttons, so they page the same way as a swipe (#126). */
+export declare function periodMotion(direction: PeriodDirection): typeof PERIOD_NEXT | typeof PERIOD_PREVIOUS;
+
+/**
+ * Pages a period's panel by swiping (#126): it follows the finger sideways, then `step` runs inside a view transition that carries
+ * on from there, or the panel settles back. Vertical drags stay the page's scroll; a mouse never swipes. Returns a cleanup.
+ */
+export declare function swipePeriod(
+  panel: HTMLElement,
+  options: { canStep(direction: PeriodDirection): boolean; step(direction: PeriodDirection): void | Promise<void> },
+): () => void;
+
+/** Where a list page shows the open record beside the list (ls-split) rather than in a dialog (#122). */
+export declare const SPLIT_QUERY: "(min-width: 1200px)";
+
+/** Shows the page title in its ls-topbar once the large title has scrolled under the bar (#123). Returns a cleanup. */
+export declare function compactTitle(bar: HTMLElement, title: Element): () => void;
+
+/** Fades an ls-media image in once decoded, shows a cached one at once, and shows the failed state on error (#124). Returns a cleanup. */
+export declare function revealImage(img: HTMLImageElement): () => void;

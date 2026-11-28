@@ -645,7 +645,7 @@ One figure that answers a question at a glance: "Left this month", "Due this wee
 - Status: an `ls-badge` inside the value, after the figure ("Short", "On track"), mapped 1:1 from the API's state. The figure stays `ink`; the badge carries the tone and the word.
 - A row of stats wraps: as many 160px columns as fit (140px on a phone). Put stats in an `ls-card` when they sit among other content.
 - A stat beats a chart when one number answers the question. Use a chart for a trend over time, and a stat for where things stand now.
-- Figures change in place: no counting up.
+- Figures change in place: no counting up. A figure a command changed rolls with `ls-amount` (Amounts in Motion utilities), so put the figure in `span.ls-amount` inside the value, before its badge (#120). Old and new share one cell, so the badge beside it never moves.
 
 Example markup:
 
@@ -775,6 +775,22 @@ Example markup:
 <li class="ls-list__row ls-list__row--done"><div class="ls-list__lead"><label class="ls-check"><input type="checkbox" checked><span class="ls-sr-only">Bought Eggs</span></label></div><div class="ls-list__main"><span class="ls-list__title">Eggs</span></div></li>
 </ul>
 </div>
+```
+
+### Selection
+
+Acting on several rows at once (#125): clearing several things from Shopping, archiving several bills, moving several cards.
+
+- Entering: a Select button (`ls-btn`, `aria-pressed`) in the page header, or Shift-click on a row on a desktop, which also selects that row. Long-press never enters it, since a board card lifts on a long press.
+- While selecting, each row's lead is `label.ls-check.ls-list__select` with `ls-sr-only` text ("Select Milk"), in place of what the lead held; tapping the row's title toggles it instead of opening the row. A selected row tints `accent-soft`. Rows don't move, and nothing else on the row changes. Shift-click selects every row from the last one picked.
+- The bar: `div.ls-selectbar[role=toolbar]` (`aria-label="Selected items"`) at the bottom, above the tab bar on a phone: `span.ls-selectbar__count` ("3 selected", a polite live region), then `button.ls-selectbar__action`s and Done. With nothing selected the count reads "Select items" and the actions are hidden. The actions are the ones every selected row's `allowedActions` allows.
+- An action is one batch command for all of them, so one toast with Undo covers the batch ("3 items removed."), and Undo is one command too. Selection then ends.
+- Leaving: Done, Escape, pressing Select again, or navigating away. Focus returns to Select.
+- Motion (brand book pattern 3): the bar rises like a toast over `motion-base` and leaves over `motion-quick` (`ls-selectbar--leaving`), and a floating primary action steps aside while it shows.
+
+```html
+<ul class="ls-list"><li class="ls-list__row"><div class="ls-list__lead"><label class="ls-check ls-list__select"><input type="checkbox" checked><span class="ls-sr-only">Select Milk</span></label></div><div class="ls-list__main"><button class="ls-list__title" type="button">Milk</button><p class="ls-list__meta">2 pints</p></div></li><li class="ls-list__row"><div class="ls-list__lead"><label class="ls-check ls-list__select"><input type="checkbox"><span class="ls-sr-only">Select Bread</span></label></div><div class="ls-list__main"><button class="ls-list__title" type="button">Bread</button><p class="ls-list__meta">Sourdough</p></div></li><li class="ls-list__row"><div class="ls-list__lead"><label class="ls-check ls-list__select"><input type="checkbox" checked><span class="ls-sr-only">Select Eggs</span></label></div><div class="ls-list__main"><button class="ls-list__title" type="button">Eggs</button></div></li></ul>
+<div class="ls-selectbar" role="toolbar" aria-label="Selected items" style="position: static; margin: var(--space-3) 0 0"><span class="ls-selectbar__count" aria-live="polite">2 selected</span><button class="ls-selectbar__action" type="button">Bought</button><button class="ls-selectbar__action" type="button">Remove</button><button class="ls-selectbar__action" type="button">Done</button></div>
 ```
 
 ## Table
@@ -1340,7 +1356,19 @@ Moves a list through time one period at a time: Budget's month, Meals' week. Pre
 - Label: `span.ls-stepper__long` ("November 2026", "Week of 9 November") and `span.ls-stepper__short` (`aria-hidden="true"`; "Nov 2026", "9 Nov"). On a phone the short one shows and the long one is read by screen readers, so the stepper leaves room in a filter bar. The label has `aria-live="polite"` so a step is announced.
 - Back to now: `ls-stepper__now` in `link` colour, "This month" or "This week". Render it only when the stepper is away from now.
 - The period lives in the URL search params (`?month=2026-11`, Zod-validated), so Back steps back and a link opens the same period. A month is a plain calendar month with no time zone; "now" comes from the app's `Clock` in the household's zone.
-- Changing period fades only the content below through (`ls-tab` with an `ls-tab-panel`, see Tab bar), with no slide. The stepper stays still.
+- Changing period pages the content below sideways (decided 28 November, #126): the old period slides out as the new one slides in from the side it lies on, over `motion-travel`. Navigate with `periodMotion(direction)` from `motion.js` as the view transition type (`ls-period-next` or `ls-period-previous`) and wrap the content in `ls-tab-panel`. The stepper and the header stay still.
+- Swipe (#126): on a phone the panel also takes `ls-swipe` and `swipePeriod(panel, { canStep, step })`. A sideways drag moves it with the finger; let go past 56px, or with a flick, and it pages on from there; short of that, or at the first or last period (`canStep` false, where it follows at a quarter of the finger), it settles back over `motion-base`. A drag that starts up or down stays the page's scroll, and a mouse never swipes. `step` navigates without a view transition of its own, since `swipePeriod` starts one. The buttons stay, for the keyboard and so the swipe can be found.
+
+```ts
+import { periodMotion, swipePeriod } from "@jameswilson1996/ui-tokens/motion.js";
+
+const go = (direction: 1 | -1) => navigate({ search: { week: addDays(week, 7 * direction) } });
+// The buttons: the router's own view transition, typed so it pages.
+const onStep = (direction: 1 | -1) =>
+  navigate({ search: { week: addDays(week, 7 * direction) }, viewTransition: { types: [periodMotion(direction)] } });
+// The swipe: swipePeriod runs the transition, from where the finger let go.
+useEffect(() => swipePeriod(panelRef.current!, { canStep: (d) => d < 0 || week < lastWeek, step: go }), [week]);
+```
 - In a list's filter bar it is the scope and goes in `ls-filterbar__scope`, before the scrolling row (see Filter bar). On a page without filters it can sit alone above the content.
 - 36px tall with 30px buttons on desktop; 44px tall with 40px buttons on a phone. On a phone `ls-stepper__now` wraps onto two lines when the stepper would be wider than its line, so a long "This budget month" still fits 288px (#96). Keep it to three words.
 
@@ -1394,7 +1422,7 @@ A week of days with a slot per meal (or per anything that happens once a day): M
 - Today: `ls-week__day--today` gives the day an `accent-soft` fill, and the date says so in words with `span.ls-badge.ls-badge--accent` "Today". Past days get `ls-week__day--past`: their dates and meals turn `ink-muted` and regular weight, and stay tappable.
 - Layout: day rows (date on the left, slots on the right) below 1100px; seven equal columns at 1100px and wider.
 - A slot opens its picker (recent meals, then search) in an `ls-dialog--sheet` on a phone and an `ls-dialog` elsewhere, with the open state in the URL (`?slot=2026-11-25.dinner`). Picking fills the slot in place with no animation; a toast with Undo confirms.
-- The week shown comes from an `ls-stepper` above it, and lives in the URL. Days are plain calendar dates with no time zone; "today" comes from the app's `Clock` in the household's zone.
+- The week shown comes from an `ls-stepper` above it, and lives in the URL. Another week pages sideways, by the buttons or a swipe (Stepper). Days are plain calendar dates with no time zone; "today" comes from the app's `Clock` in the household's zone.
 - Slots are 44px tall at least.
 
 Example markup:
@@ -1411,9 +1439,44 @@ Example markup:
 </ol>
 ```
 
+## Agenda
+
+Days in order, each with its dated things from every module (#127), for Upcoming (hearth#316): bills due, meals planned, cards due. `section.ls-agenda` holds, for each day with something on it, `h2.ls-agenda__day` and an `ls-list` of its things.
+
+- Day headings: "Sat 28 Nov" from `formatDay(day, today, { weekday: true })`, and Today's heading takes `ls-agenda__day--today` and an `ls-badge--accent` "Today", as in Week. They stick at the top while their things scroll under them, below a phone's top bar or stuck tab row, and the next day's heading takes over.
+- Group the API's things with `groupByDay(items, (item) => item.due)` from `days.js`; each day keeps the API's order. Today comes from the app's `Clock` in the household's zone, and days are plain dates.
+- A thing is an `ls-list__row`: its module's 20px Lucide icon in the lead (`receipt` Budget, `utensils` Meals, `kanban` Projects), the title linking to the record, the module and detail in the meta, and its due tone as an `ls-badge` in words ("4 days overdue") in the end. Tapping it opens the record where it lives, fading through like any link to another place.
+- Days with nothing on them are left out; an agenda with nothing in it is an `ls-empty` ("Bills, meals and cards with a date show here.").
+
+```html
+<section class="ls-agenda" aria-label="Upcoming">
+<h2 class="ls-agenda__day ls-agenda__day--today">Sat 28 Nov<span class="ls-badge ls-badge--accent">Today</span></h2>
+<ul class="ls-list"><li class="ls-list__row"><div class="ls-list__lead"><svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="2" y="5" width="20" height="14" rx="2"/><path d="M2 10h20"/></svg></div><div class="ls-list__main"><a class="ls-list__title" href="#">Window cleaner</a><p class="ls-list__meta">Budget · £15.00</p></div><div class="ls-list__end"><span class="ls-badge ls-badge--danger">4 days overdue</span></div></li><li class="ls-list__row"><div class="ls-list__lead"><svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 2v7c0 1.1.9 2 2 2h4a2 2 0 0 0 2-2V2M7 2v20M21 15V2a5 5 0 0 0-5 5v6c0 1.1.9 2 2 2h3Zm0 0v7"/></svg></div><div class="ls-list__main"><a class="ls-list__title" href="#">Lasagne</a><p class="ls-list__meta">Meals · defrost this morning</p></div></li></ul>
+<h2 class="ls-agenda__day">Sun 29 Nov</h2>
+<ul class="ls-list"><li class="ls-list__row"><div class="ls-list__lead"><svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="3" width="7" height="9" rx="1"/><rect x="14" y="3" width="7" height="5" rx="1"/><rect x="14" y="12" width="7" height="9" rx="1"/><rect x="3" y="16" width="7" height="5" rx="1"/></svg></div><div class="ls-list__main"><a class="ls-list__title" href="#">Fix the loose socket</a><p class="ls-list__meta">Projects · Kitchen snagging</p></div></li></ul>
+<h2 class="ls-agenda__day">Mon 30 Nov</h2>
+<ul class="ls-list"><li class="ls-list__row"><div class="ls-list__lead"><svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="2" y="5" width="20" height="14" rx="2"/><path d="M2 10h20"/></svg></div><div class="ls-list__main"><a class="ls-list__title" href="#">Council tax</a><p class="ls-list__meta">Budget · £189.00</p></div><div class="ls-list__end"><span class="ls-badge ls-badge--warning">Due in 2 days</span></div></li></ul>
+</section>
+```
+
+## Month of events
+
+The Date picker's month grid, filled with what happens on each day (#127): `div.ls-calendar.ls-calendar--events`. The days fill the width, and each takes `span.ls-calendar__n` (the date) and `span.ls-calendar__dots` (`aria-hidden="true"`).
+
+- Dots (decided 28 November): up to three `span.ls-calendar__dot`, one per thing in the order the API gives, coloured by module with `ls-chart__series-1` to `-5` (one module, one colour across the app), then `span.ls-calendar__more` "+2" for the rest. The colour never stands alone: the day's `aria-label` counts its things ("30 November, 4 things"), and the sheet names each with its module.
+- Tapping a day opens it in an `ls-dialog--sheet` on a phone and an `ls-dialog` elsewhere, titled with the day, listing its things as in Agenda; the open day is `aria-selected="true"` and lives in the URL (`?day=2026-11-30`).
+- The grid comes from `monthGrid(month)` in `days.js`, and each day's things from `groupByDay`. Today (`aria-current="date"`) comes from the `Clock`. Arrow keys move between days as in the Date picker (`calendarKey`), and the month steps with an `ls-stepper` above it, paging like any period.
+
+```html
+<div class="ls-calendar ls-calendar--events" style="max-width: 360px"><table class="ls-calendar__grid" role="grid" aria-label="November 2026"><thead><tr><th scope="col" abbr="Monday">M</th><th scope="col" abbr="Tuesday">T</th><th scope="col" abbr="Wednesday">W</th><th scope="col" abbr="Thursday">T</th><th scope="col" abbr="Friday">F</th><th scope="col" abbr="Saturday">S</th><th scope="col" abbr="Sunday">S</th></tr></thead><tbody>
+<tr><td class="ls-calendar__day" role="gridcell" tabindex="-1" aria-label="23 November"><span class="ls-calendar__n">23</span><span class="ls-calendar__dots" aria-hidden="true"></span></td><td class="ls-calendar__day" role="gridcell" tabindex="-1" aria-label="24 November, 3 things"><span class="ls-calendar__n">24</span><span class="ls-calendar__dots" aria-hidden="true"><span class="ls-calendar__dot ls-chart__series-2"></span><span class="ls-calendar__dot ls-chart__series-1"></span><span class="ls-calendar__dot ls-chart__series-3"></span></span></td><td class="ls-calendar__day" role="gridcell" tabindex="-1" aria-label="25 November"><span class="ls-calendar__n">25</span><span class="ls-calendar__dots" aria-hidden="true"></span></td><td class="ls-calendar__day" role="gridcell" tabindex="-1" aria-label="26 November, 1 thing"><span class="ls-calendar__n">26</span><span class="ls-calendar__dots" aria-hidden="true"><span class="ls-calendar__dot ls-chart__series-2"></span></span></td><td class="ls-calendar__day" role="gridcell" tabindex="-1" aria-label="27 November"><span class="ls-calendar__n">27</span><span class="ls-calendar__dots" aria-hidden="true"></span></td><td class="ls-calendar__day" role="gridcell" tabindex="0" aria-current="date" aria-label="28 November, 2 things"><span class="ls-calendar__n">28</span><span class="ls-calendar__dots" aria-hidden="true"><span class="ls-calendar__dot ls-chart__series-1"></span><span class="ls-calendar__dot ls-chart__series-2"></span></span></td><td class="ls-calendar__day" role="gridcell" tabindex="-1" aria-label="29 November, 1 thing"><span class="ls-calendar__n">29</span><span class="ls-calendar__dots" aria-hidden="true"><span class="ls-calendar__dot ls-chart__series-3"></span></span></td></tr>
+<tr><td class="ls-calendar__day" role="gridcell" tabindex="-1" aria-selected="true" aria-label="30 November, 5 things"><span class="ls-calendar__n">30</span><span class="ls-calendar__dots" aria-hidden="true"><span class="ls-calendar__dot ls-chart__series-1"></span><span class="ls-calendar__dot ls-chart__series-2"></span><span class="ls-calendar__dot ls-chart__series-3"></span><span class="ls-calendar__more">+2</span></span></td><td></td><td></td><td></td><td></td><td></td><td></td></tr>
+</tbody></table></div>
+```
+
 ## Dialog
 
-A modal window over the current page. Record details (a bill, a transaction) and filtered lists opened from a summary ("3 bills due this week") open in a dialog, so closing it puts the user back where they were. A multi-step flow or a form longer than one screen gets its own route.
+A modal window over the current page. Record details (a bill, a transaction) and filtered lists opened from a summary ("3 bills due this week") open in a dialog, so closing it puts the user back where they were. From 1200px a record in a list opens in the list's Split pane instead. A multi-step flow or a form longer than one screen gets its own route.
 
 `dialog.ls-dialog` opened with `showModal()`, holding `header.ls-dialog__header` (an `h2.ls-dialog__title` and a close button), `div.ls-dialog__body` and an optional `footer.ls-dialog__foot` for actions.
 
@@ -1698,9 +1761,72 @@ A page one level down, with no tabs:
 </header>
 ```
 
+### Top bar
+
+On a phone, a page one level down (a bill, a project) has no sticky tab row, so once its header scrolls away nothing says where you are. `div.ls-topbar` is the first child of `main.ls-main`, before the page header, and shows at 640px and below only (#123).
+
+- It holds `a.ls-topbar__back` (a 22px Lucide `chevron-left`, `aria-label="Back to Bills"`, the same link as the header's area) when the page has a parent, and `p.ls-topbar__title` with the page's `h1` text and `aria-hidden="true"`, since the `h1` is already read. A top-level page can have one too, with only the title.
+- It sticks at the top, 44px tall, and a tab row sticks under it. The title is 17px and centred. It is the page's, so it moves with the page when you drill in or go back; the shell never holds it.
+- Motion (brand book pattern 4): `compactTitle(bar, h1)` from `motion.js` adds `ls-topbar--titled` once the large title has scrolled under the bar, and the compact title rises 8px as it fades in over `motion-quick`, with a hairline under the bar (decided 28 November). Scrolling back down reverses it. Under reduced motion it appears at once.
+
+```ts
+import { compactTitle } from "@jameswilson1996/ui-tokens/motion.js";
+
+// In the page component's effect; returns the cleanup.
+useEffect(() => compactTitle(barRef.current!, titleRef.current!), []);
+```
+
+```html
+<div class="ls-topbar"><a class="ls-topbar__back" href="#" aria-label="Back to Bills"><svg aria-hidden="true" width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="m15 18-6-6 6-6"/></svg></a><p class="ls-topbar__title" aria-hidden="true">Council tax</p></div>
+```
+
+## Split
+
+On a wide screen a list page shows the open record in a pane beside the list (#122), as mail apps do, so a third of a 1440px window isn't left empty while a dialog covers the list. For lists of records: Bills, a board's cards, Shopping.
+
+`div.ls-split` holds the list's column and `aside.ls-split__pane` (`aria-labelledby` its title). In the pane, `div.ls-split__body` holds `div.ls-split__head` (`h2.ls-split__title` and a close button) and the record's details and actions: the same content as its dialog.
+
+- Width (decided 28 November): from 1200px (`SPLIT_QUERY` in `motion.js`, for `matchMedia`), the list takes 1 part and the pane 1.3, and the page drops its `content-width` cap. Below 1200px the pane is hidden and the record opens in its `ls-dialog` as before. Check the query when the title is tapped, and open the pane or the dialog by it.
+- The open record stays the same search param at every width (`?bill=<id>`), so links, Back and a reload work as before, and widening the window moves an open dialog into the pane.
+- The open row's title carries `aria-current="true"`, which tints the row `accent-soft`. Focus stays on the row, so the list can be walked with Tab; the pane follows in reading order after the list. Close (and Escape inside the pane) clears the param and returns focus to the row.
+- With nothing open, the pane shows `p.ls-split__empty` ("Choose a bill to see it here.").
+- The pane sticks while the list scrolls and scrolls by itself when it is taller than the screen. The list keeps its scroll whatever opens.
+- Motion (brand book pattern 4): changing the open record fades only the pane's body through, like a tab panel: navigate with the `ls-pane` view transition type, and the bundle names `ls-split__body` for it. The list stays still.
+- What stays a dialog at every width: forms that create (Add bill), confirms, and a filtered list opened from a summary. The pane is for reading and acting on one existing record; editing it may open its form in a dialog over the split.
+
+```html
+<div class="ls-split">
+<div><ul class="ls-list"><li class="ls-list__row"><div class="ls-list__lead"><span class="ls-date ls-date--warning">10 Nov</span></div><div class="ls-list__main"><a class="ls-list__title" href="#" aria-current="true">Council tax</a><p class="ls-list__meta">Direct debit</p></div><div class="ls-list__end"><span class="ls-list__value">£189.00</span></div></li><li class="ls-list__row"><div class="ls-list__lead"><span class="ls-date">14 Nov</span></div><div class="ls-list__main"><a class="ls-list__title" href="#">Energy</a><p class="ls-list__meta">Direct debit</p></div><div class="ls-list__end"><span class="ls-list__value">£96.40</span></div></li></ul></div>
+<aside class="ls-split__pane" aria-labelledby="pane-title"><div class="ls-split__body"><div class="ls-split__head"><h2 class="ls-split__title" id="pane-title">Council tax</h2><button class="ls-btn ls-btn--ghost ls-btn--sm" type="button" aria-label="Close"><svg aria-hidden="true" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M18 6 6 18M6 6l12 12"/></svg></button></div><p class="ls-card__meta">Direct debit · due 10 Nov · Due in 2 days</p><dl class="ls-stats"><div class="ls-stat"><dt class="ls-stat__label">Amount</dt><dd class="ls-stat__value"><span class="ls-amount">£189.00</span></dd><dd class="ls-stat__sub">Monthly, paid by Alex</dd></div></dl><div class="ls-form__actions"><button class="ls-btn ls-btn--primary" type="button">Mark paid</button><button class="ls-btn" type="button">Edit</button></div></div></aside>
+</div>
+```
+
 ## Avatar
 
 `span.ls-avatar`: a 32px circle in `sage` with the member's initial in `on-sage`. Decorative next to a visible name, so `aria-hidden="true"`; a button that holds only an avatar has its own `aria-label` ("Account: Alex").
+
+## Media
+
+A photo at a fixed shape (#124), ahead of Recipes' photos: `div.ls-media` holding one `img` and `span.ls-media__failed` (`aria-hidden="true"`: a 24px Lucide `image-off` and a short line).
+
+- Shape: 4:3 by default, `ls-media--square` (1:1) or `ls-media--wide` (16:9). The box keeps its shape before the image arrives, so nothing on the page moves when it does. Give the `img` its `width` and `height` too.
+- Loading: `loading="lazy"` and `decoding="async"` on every `img` below the first screen. The box shows `surface-sunken`, or the photo's main colour when the API sends one: set it as `style="--ls-media-tone: #b5683a"` from the API's field. That colour is the photo's data, so it is the one hex value allowed in markup.
+- Arriving: `revealImage(img)` from `motion.js` fades the image in over `motion-base` once it has decoded (`ls-media--loaded`). One the browser already has shows at once (`ls-media--cached`), so a revisited page never fades its photos in again.
+- Failed: `ls-media--failed` shows the icon and "Photo didn't load" on `surface-sunken`, never a broken-image glyph. In a row's lead only the icon shows. The `img` stays, so its alt text is still read.
+- Dark theme dims photos to 88% (`media-dim`) so they don't glare beside dark surfaces.
+- Radius by where it sits: `radius-md` alone; a 44px square with `radius-sm` in an `ls-list__lead`; as the first child of an `ls-card` it runs to the card's top and side edges as its cover.
+- Alt text says what the photo shows that the words beside it don't: "Lasagne in a blue dish, the top browned", never "Image of" or the file name. A photo that only repeats the title next to it, such as a recipe card's cover above its name, is decoration: `alt=""`. A photo the member uploaded and that carries meaning, such as a receipt, gets the alt text they give, or the record's name.
+
+```ts
+import { revealImage } from "@jameswilson1996/ui-tokens/motion.js";
+
+useEffect(() => revealImage(imgRef.current!), [src]);
+```
+
+```html
+<div class="ls-card" style="max-width: 280px"><div class="ls-media ls-media--loaded" style="--ls-media-tone: #b5683a"><img src="data:image/gif;base64,R0lGODlhAQABAIAAAP///wAAACH5BAEAAAAALAAAAAABAAEAAAICRAEAOw==" alt="" width="480" height="360" loading="lazy" decoding="async"><span class="ls-media__failed" aria-hidden="true"><svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M10.41 10.41a2 2 0 1 1-2.83-2.83"/><path d="M13.5 13.5 6 21"/><path d="M18 12l3 3"/><path d="M3.59 3.59A1.99 1.99 0 0 0 3 5v14a2 2 0 0 0 2 2h14c.55 0 1.052-.22 1.41-.59"/><path d="M21 15V5a2 2 0 0 0-2-2H9"/><path d="m2 2 20 20"/></svg><span>Photo didn't load</span></span></div><h3 class="ls-card__title">Lasagne</h3><p class="ls-card__meta">Serves 4 · 1 hr 20</p></div>
+<div class="ls-media ls-media--wide ls-media--failed" style="max-width: 280px"><img src="" alt="The finished kitchen, with the new tiles" width="640" height="360" loading="lazy" decoding="async"><span class="ls-media__failed" aria-hidden="true"><svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M10.41 10.41a2 2 0 1 1-2.83-2.83"/><path d="M13.5 13.5 6 21"/><path d="M18 12l3 3"/><path d="M3.59 3.59A1.99 1.99 0 0 0 3 5v14a2 2 0 0 0 2 2h14c.55 0 1.052-.22 1.41-.59"/><path d="M21 15V5a2 2 0 0 0-2-2H9"/><path d="m2 2 20 20"/></svg><span>Photo didn't load</span></span></div>
+```
 
 ## Empty state
 
@@ -1722,6 +1848,33 @@ Example markup:
 <div class="ls-empty"><p class="ls-empty__text">No bills match these filters.</p><div class="ls-empty__actions"><button class="ls-btn" type="button">Clear filters</button></div></div>
 </div>
 ```
+
+## Setup list
+
+How a new account is guided through its first steps (#132), on the app's home page: a short ordered checklist that ticks itself and can be dismissed. `section.ls-card.ls-setup` (`aria-labelledby` its title) holds `div.ls-setup__head` (`h2.ls-card__title` "Set up Hearth" and a More button), a div `ls-progress` bar ("Getting started", "2 of 5 done"), and the steps as an `ol.ls-list`.
+
+- Steps: up to 6 `ls-list__row`s, each `span.ls-setup__tick` (a 14px Lucide `check`, `aria-hidden`) in the lead, the step in words ("Set your pay day") and one link or `ls-btn--sm` that does it ("Set pay day"). The API decides when a step is done; a done step takes `ls-list__row--done` (the tick fills `success-ink`, the words go muted and struck through, `ls-sr-only` " (done)" after them) and loses its button.
+- Order: steps come in the order that makes later ones work: people and settings before records (invite the other person, set the pay day, then add the first bill). A step only one member can do (an owner's) is shown only to them.
+- Progress (decided 28 November): the bar under the title fills over `motion-base` as each step is done, and turns `success-ink` with the last (`ls-progress--done`).
+- It shows until every step is done or it is dismissed, whatever else is on the page. Dismiss sits in its More menu ("Hide the setup list"), with a toast and Undo; Settings › Household has "Show the setup list" while steps are left.
+- Done: when the last step is done, the card's content becomes `ls-empty ls-empty--done` ("Hearth is set up.") and the check draws once (Empty state). After `motion-flash` the card leaves with `ls-leave` and is removed after `afterLeaving`; it never comes back.
+
+```html
+<section class="ls-card ls-setup" aria-labelledby="setup-title" style="max-width: 400px">
+<div class="ls-setup__head"><h2 class="ls-card__title" id="setup-title">Set up Hearth</h2><button class="ls-btn ls-btn--ghost ls-btn--sm" type="button" aria-label="More for Set up Hearth"><svg aria-hidden="true" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="5" cy="12" r="1"/><circle cx="12" cy="12" r="1"/><circle cx="19" cy="12" r="1"/></svg></button></div>
+<div class="ls-progress"><div class="ls-progress__head"><span class="ls-progress__label" id="setup-progress">Getting started</span><span class="ls-progress__value">2 of 5 done</span></div><div class="ls-progress__bar" role="progressbar" aria-valuemin="0" aria-valuemax="5" aria-valuenow="2" aria-labelledby="setup-progress" style="--ls-progress-value: 0.4"><span class="ls-progress__fill"></span></div></div>
+<ol class="ls-list">
+<li class="ls-list__row ls-list__row--done"><div class="ls-list__lead"><span class="ls-setup__tick"><svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><path d="M20 6 9 17l-5-5"/></svg></span></div><div class="ls-list__main"><span class="ls-list__title">Invite Sam to the household<span class="ls-sr-only"> (done)</span></span></div></li>
+<li class="ls-list__row ls-list__row--done"><div class="ls-list__lead"><span class="ls-setup__tick"><svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><path d="M20 6 9 17l-5-5"/></svg></span></div><div class="ls-list__main"><span class="ls-list__title">Set your pay day<span class="ls-sr-only"> (done)</span></span></div></li>
+<li class="ls-list__row"><div class="ls-list__lead"><span class="ls-setup__tick"><svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><path d="M20 6 9 17l-5-5"/></svg></span></div><div class="ls-list__main"><span class="ls-list__title">Add your first bill</span></div><div class="ls-list__end"><a class="ls-btn ls-btn--sm" href="#">Add bill</a></div></li>
+<li class="ls-list__row"><div class="ls-list__lead"><span class="ls-setup__tick"><svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><path d="M20 6 9 17l-5-5"/></svg></span></div><div class="ls-list__main"><span class="ls-list__title">Plan this week's meals</span></div><div class="ls-list__end"><a class="ls-btn ls-btn--sm" href="#">Plan meals</a></div></li>
+<li class="ls-list__row"><div class="ls-list__lead"><span class="ls-setup__tick"><svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><path d="M20 6 9 17l-5-5"/></svg></span></div><div class="ls-list__main"><span class="ls-list__title">Start a shopping list</span></div><div class="ls-list__end"><a class="ls-btn ls-btn--sm" href="#">Add items</a></div></li>
+</ol>
+</section>
+<section class="ls-card ls-setup" aria-label="Set up Hearth" style="max-width: 400px"><div class="ls-empty ls-empty--done"><svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10" pathLength="1"/><path d="m9 12 2 2 4-4" pathLength="1"/></svg><p class="ls-empty__text">Hearth is set up.</p></div></section>
+```
+
+Dismissed, the card is gone and Today shows the modules' own cards.
 
 ## Loading and errors
 
@@ -1850,7 +2003,7 @@ A chart shows a trend or a comparison that one number can't. Apps draw charts as
 
 ### Never colour alone
 
-- Two or more series: `ul.ls-chart__legend` is always there, with `li.ls-chart__key` per series (a 16px line in the series colour, then the name). Up to 4 series are also labelled directly at the end of their line.
+- Two or more series: `ul.ls-chart__legend` is always there, with `li.ls-chart__key` per series (a 16px line in the series colour, then the name). Up to 4 series are also labelled directly at the end of their line. Where a series can be picked out (Picking out a series, below), the key is `button.ls-chart__key` inside the `li`, with `data-series` and `aria-pressed`.
 - A projected or still-due part of a series is the same colour, dashed (`ls-chart__line--projected`, `ls-chart__key--projected`), and the legend says "still due" or "projected".
 - One series needs no legend: the title names it.
 
@@ -1859,7 +2012,22 @@ A chart shows a trend or a comparison that one number can't. Apps draw charts as
 - Lines 2px, round joins. Points 8px (`r="4"`) with a 2px `surface` ring. Bars have a 2px `surface` gap between them; their data end has a 4px radius and the baseline end none.
 - Horizontal gridlines only, at 4 or 5 round steps; no vertical gridlines, no chart border. The y-axis starts at 0.
 - Labels 12px, tabular. Money on an axis in whole units, short ("£3k", `Intl.NumberFormat` with `notation: "compact"`); in tooltips and the table in full ("£2,140.00"). Dates as "8 Nov". Mark today on a time axis with the `ls-chart__crosshair` line and the word "Today".
-- Charts draw at once, with no draw-in and no counting up. A bar moves to a new value (#109): draw it at the plot's full height with `ls-chart__bar--scaled` and `style="--ls-bar: 0.42"` (its share of the axis, 0 to 1), and keep the chart mounted across a command or a change of period, so the bar grows or shrinks over `motion-base` from its baseline. The data end's radius scales with it. Lines and points change at once.
+- Charts draw at once, with no draw-in and no counting up. A bar moves to a new value (#109): draw it at the plot's full height with `ls-chart__bar--scaled` and `style="--ls-bar: 0.42"` (its share of the axis, 0 to 1), and keep the chart mounted across a command or a change of period, so the bar grows or shrinks over `motion-base` from its baseline. The data end's radius scales with it.
+- Lines and points move too (decided 28 November, #120): `moveLine(from, to, draw)` from `motion.js` calls `draw` each frame with the values in between, over `motion-base` on `ease-enter`, and with the new values last. Move data values, then scale them, so the axis stays put. A point added or gone draws the new line at once. Keep what was last drawn: a change mid-move starts from there.
+
+```ts
+import { moveLine } from "@jameswilson1996/ui-tokens/motion.js";
+
+// series: one array of weekly amounts per series. Draws through state the chart already renders from.
+const shown = useRef(series);
+useEffect(() => moveLine(shown.current, series, (values) => { shown.current = values; setDrawn(values); }), [series]);
+```
+
+### Picking out a series
+
+- Hovering a legend key with a mouse, or focusing it, fades every other series to 35% over `motion-quick`; leaving brings them back. A tap presses the key (`aria-pressed="true"`), so on a phone the pick stays until it is tapped again (#120). `pickFromLegend(legend, onPick)` from `motion.js` does all three and calls `onPick` with the key's `data-series`, or null. The app puts `ls-chart__faded` on each other series' `g`.
+- On a bar chart the bar under the pointer, or under the crosshair on keyboard focus, takes `ls-chart__bar--current` and stays full while the rest dim to 60%, alongside its tooltip.
+- The tooltip and the table stay the way to read exact values; the fade only points.
 
 ### Tooltip
 
@@ -1881,7 +2049,7 @@ export function showChartTip(tip: HTMLElement, hit: SVGGraphicsElement) {
   tip.style.setProperty("--ls-popover-y", `${y}px`);
 }
 ```
-- On a line chart a pointer anywhere over the plot snaps the crosshair and tooltip to the nearest day.
+- On a line chart a pointer anywhere over the plot snaps the crosshair and tooltip to the nearest day; it never glides between days (tried on the bench, #120).
 
 ### Text alternative and empty state
 
@@ -1942,6 +2110,10 @@ Classes for the patterns in the brand book's Motion section. Their durations com
 - `ls-launch`: the installed app's launch, handed over by `endLaunch()`, which adds `ls-launch--leaving` where the browser has no view transition types (Launch, under App shell).
 - `ls-flash--failed`: the row a failed one-tap command put back (A command failed).
 - A count on `ls-tabbar__badge`, `ls-chip__count` or `ls-tab__count` uses the Amount component below, so it rolls when it changes (#109).
+- `moveLine` and `pickFromLegend`: a line chart's values moving to new ones, and a series picked out from the legend (Chart, #120). `rollAmount`: an amount rolling outside React.
+- `ls-swipe`, `swipePeriod` and `periodMotion`: a period paging sideways, by a swipe or its buttons (Stepper, #126).
+- `compactTitle`: the compact title in a phone's `ls-topbar` (Top bar, #123). `revealImage`: an `ls-media` photo fading in (Media, #124).
+- `ls-selectbar--leaving`: the selection bar leaving (Selection, #125).
 
 ### Amounts
 
@@ -1968,6 +2140,9 @@ export function Amount({ value }: { value: string }) {
 ```
 
 Give it a `key` for the period or filter it belongs to, so a change of period remounts it and shows the new figure at once.
+
+- It rolls in place: the old and new values share one grid cell, as wide as the wider, so text beside it never moves. Each keeps the edge its text is read from: the start, and the end in a `.num` cell or an `ls-list__value`. Roll from the value on screen; building the old value from the element's whole text picks up an old value still fading, and quick changes then line up side by side across the screen (#120).
+- Outside React, `rollAmount(amount, text)` from `motion.js` does the same, and a newer change drops an old value still fading at once.
 
 ### Opening from a row
 

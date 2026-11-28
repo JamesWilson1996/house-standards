@@ -13,6 +13,7 @@ import {
   isOutside,
   calendarKey,
   parseDay,
+  groupByDay,
 } from "./days.js";
 
 const TODAY = "2026-11-08";
@@ -153,4 +154,18 @@ test("calendarKey won't pick outside the min or max, but still moves there", () 
   assert.equal(isOutside("1999-01-01"), false);
   assert.equal(calendarKey({ key: "Enter" }, "2026-11-07", range), null);
   assert.deepEqual(calendarKey({ key: "ArrowLeft" }, "2026-11-08", range), { type: "move", day: "2026-11-07" });
+});
+
+test("groupByDay puts each day's things together, earliest day first, keeping the API's order within a day (#127)", () => {
+  const things = [
+    { title: "Council tax", day: "2026-11-30" },
+    { title: "Window cleaner", day: "2026-11-28" },
+    { title: "Chilli", day: "2026-11-30" },
+    { title: "Lasagne", day: "2026-11-28" },
+  ];
+  assert.deepEqual(groupByDay(things, (t) => t.day).map(({ day, items }) => [day, items.map((t) => t.title)]), [
+    ["2026-11-28", ["Window cleaner", "Lasagne"]],
+    ["2026-11-30", ["Council tax", "Chilli"]],
+  ]);
+  assert.deepEqual(groupByDay([], (t) => t.day), []);
 });

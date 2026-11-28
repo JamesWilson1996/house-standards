@@ -74,6 +74,20 @@ export function monthGrid(month) {
   return Array.from({ length: cells.length / DAYS_PER_WEEK }, (_, w) => cells.slice(w * DAYS_PER_WEEK, (w + 1) * DAYS_PER_WEEK));
 }
 
+/**
+ * Items grouped by their plain day, earliest first, for an agenda or a month of events (#127). `dayOf` reads an item's "YYYY-MM-DD".
+ * Items keep their order within a day, so the API's order (overdue first, then by time) stays.
+ */
+export function groupByDay(items, dayOf) {
+  const days = new Map();
+  for (const item of items) {
+    const day = dayOf(item);
+    if (!days.has(day)) days.set(day, []);
+    days.get(day).push(item);
+  }
+  return [...days.keys()].sort().map((day) => ({ day, items: days.get(day) }));
+}
+
 /** Where a key moves the focused day, or null for keys that don't move it. */
 export function moveFocus(day, key, shiftKey = false) {
   switch (key) {

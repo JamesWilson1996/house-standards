@@ -1,6 +1,7 @@
 // Lilac & Sage motion helpers: dragging (brand book Motion pattern 1, Holding), a list's first rows in turn (pattern 2), waiting for an
 // exit to finish, a toast's timer and a dialog growing from its row (pattern 3), a navigation's motion and the current-place
-// marker (pattern 4), and the installed app's launch handing over to the first page.
+// marker (pattern 4), the installed app's launch handing over to the first page, chart lines, legends and amounts that move to new
+// values (#120), paging a period by swiping (#126), the compact title (#123) and images fading in (#124).
 // Durations come from the motion tokens, so reduced motion stops the slides with no extra code.
 
 /** How long a touch press must last before a card with no handle lifts. */
@@ -629,5 +630,310 @@ export function placeMemory() {
     forget() {
       left.clear();
     },
+  };
+}
+
+// ---------- Charts and amounts (#120) ----------
+
+const AMOUNT_OLD = "ls-amount__old";
+const AMOUNT_NEW = "ls-amount__new";
+const CUBIC_BEZIER = /cubic-bezier\(([^)]+)\)/;
+// Halving this many times finds a cubic-bezier's progress to well under a pixel.
+const BEZIER_STEPS = 20;
+
+// A CSS cubic-bezier as a function of time, so a line moves on the same curve as a bar's transition.
+const bezier = (x1, y1, x2, y2) => {
+  const along = (a, b, t) => 3 * a * t * (1 - t) ** 2 + 3 * b * t * t * (1 - t) + t ** 3;
+  return (x) => {
+    if (x <= 0) return 0;
+    if (x >= 1) return 1;
+    let low = 0;
+    let high = 1;
+    let t = x;
+    for (let i = 0; i < BEZIER_STEPS; i++) {
+      t = (low + high) / 2;
+      if (along(x1, x2, t) < x) low = t;
+      else high = t;
+    }
+    return along(y1, y2, t);
+  };
+};
+const easeOutCubic = (t) => 1 - (1 - t) ** 3;
+const curveOf = (easing) => {
+  const match = CUBIC_BEZIER.exec(easing);
+  if (!match) return easeOutCubic;
+  const [x1, y1, x2, y2] = match[1].split(",").map(Number);
+  return bezier(x1, y1, x2, y2);
+};
+const between = (from, to, t) => (Array.isArray(to) ? to.map((value, i) => between(from[i], value, t)) : from + (to - from) * t);
+const sameShape = (a, b) =>
+  Array.isArray(b) ? Array.isArray(a) && a.length === b.length && b.every((value, i) => sameShape(a[i], value)) : typeof a === "number" && typeof b === "number";
+
+/**
+ * Moves a line chart's values from `from` to `to` over motion-base on ease-enter (#120), after a command or a change of period while
+ * the chart stays on the page: `draw` gets the values in between on each animation frame, and `to` itself last. Values are numbers or
+ * arrays of them, nested as the chart needs (a series of [x, y] points, or several series). A point added or gone changes the shape, so
+ * `to` draws at once, as it does under reduced motion. Returns a function that stops it where it is: pass the values last drawn as the
+ * next `from`, so a change mid-move carries on from there.
+ */
+export function moveLine(from, to, draw, el = document.documentElement) {
+  const { duration, easing } = slideTiming(el);
+  if (!duration || !sameShape(from, to)) {
+    draw(to);
+    return () => {};
+  }
+  const curve = curveOf(easing);
+  let frame = 0;
+  let start = null;
+  const tick = (now) => {
+    start ??= now;
+    const t = Math.min(1, (now - start) / duration);
+    draw(t === 1 ? to : between(from, to, curve(t)));
+    if (t < 1) frame = requestAnimationFrame(tick);
+  };
+  frame = requestAnimationFrame(tick);
+  return () => cancelAnimationFrame(frame);
+}
+
+/**
+ * Picks out one series from a chart's legend (#120). Each key is a button with data-series. Hovering a key with a mouse, or focusing
+ * it, calls `onPick` with its series; leaving calls it with the pressed key's series, or null. A tap or click presses the key
+ * (aria-pressed), so on a phone the pick stays until the key is tapped again. The app fades every other series with ls-chart__faded.
+ * Returns a cleanup.
+ */
+export function pickFromLegend(legend, onPick) {
+  let pressed = null;
+  let shown = null;
+  const show = (series) => {
+    if (series === shown) return;
+    shown = series;
+    onPick(series);
+  };
+  const keyOf = (target) => target?.closest?.("[data-series]") ?? null;
+  const rest = () => show(pressed?.dataset.series ?? null);
+  const listeners = {
+    pointerover: (e) => {
+      const key = keyOf(e.target);
+      if (e.pointerType === MOUSE && key) show(key.dataset.series);
+    },
+    pointerout: (e) => {
+      if (e.pointerType === MOUSE && keyOf(e.target) && keyOf(e.relatedTarget) !== keyOf(e.target)) rest();
+    },
+    focusin: (e) => {
+      const key = keyOf(e.target);
+      if (key) show(key.dataset.series);
+    },
+    focusout: (e) => {
+      if (!keyOf(e.relatedTarget)) rest();
+    },
+    click: (e) => {
+      const key = keyOf(e.target);
+      if (!key) return;
+      pressed?.setAttribute("aria-pressed", "false");
+      pressed = pressed === key ? null : key;
+      pressed?.setAttribute("aria-pressed", "true");
+      rest();
+    },
+  };
+  for (const [type, listener] of Object.entries(listeners)) legend.addEventListener(type, listener);
+  return () => {
+    for (const [type, listener] of Object.entries(listeners)) legend.removeEventListener(type, listener);
+  };
+}
+
+/**
+ * Rolls an ls-amount to new text after a command, for code outside React (the Amount component in components.md does the same): the
+ * value on screen becomes ls-amount__old, hidden from screen readers, and goes once it has faded. It rolls from the value shown now,
+ * never from the text of an old value still fading, and a newer change drops that one at once, so quick changes never pile up side by
+ * side (#120). The same text again changes nothing.
+ */
+export function rollAmount(amount, text) {
+  for (const old of amount.querySelectorAll(`.${AMOUNT_OLD}`)) old.remove();
+  const shown = amount.querySelector(`.${AMOUNT_NEW}`)?.textContent ?? amount.textContent;
+  if (shown === text) return Promise.resolve();
+  const old = document.createElement("span");
+  old.className = AMOUNT_OLD;
+  old.setAttribute("aria-hidden", "true");
+  old.textContent = shown;
+  const next = document.createElement("span");
+  next.className = AMOUNT_NEW;
+  next.textContent = text;
+  amount.replaceChildren(old, next);
+  return afterLeaving(old).then(() => old.remove());
+}
+
+// ---------- Paging a period by swiping (#126) ----------
+
+/** A sideways drag this far pages to the next or previous period when it is let go. */
+export const SWIPE_STEP_PX = 56;
+/** A quicker flick pages from this far, when the finger leaves at FLICK_PX_PER_MS or faster. */
+export const FLICK_MIN_PX = 24;
+export const FLICK_PX_PER_MS = 0.5;
+/** At the first or last period the panel follows the finger at a quarter of its distance. */
+const EDGE_RESISTANCE = 4;
+/** The view transition types for another period: the new period comes in from the right (next) or the left (previous). */
+export const PERIOD_NEXT = "ls-period-next";
+export const PERIOD_PREVIOUS = "ls-period-previous";
+const SWIPE_FROM = "--ls-swipe-from";
+const NEXT = 1;
+const PREVIOUS = -1;
+
+/** The view transition type for stepping a period by its buttons, so they page the same way as a swipe. */
+export const periodMotion = (direction) => (direction > 0 ? PERIOD_NEXT : PERIOD_PREVIOUS);
+
+/**
+ * Pages a period's panel (the ls-tab-panel under a stepper) by swiping (#126). A drag that starts sideways moves the panel with the
+ * finger; one that starts up or down is the page's scroll and is left alone, since the panel has touch-action: pan-y. Let go past
+ * SWIPE_STEP_PX, or with a flick, and `step(direction)` runs inside a view transition of type PERIOD_NEXT or PERIOD_PREVIOUS that
+ * starts from where the finger left the panel, so the old period slides out as the new one slides in. Short of that, or at an end
+ * (`canStep(direction)` false, where the panel follows at a quarter of the finger), it settles back over motion-base. `step` renders
+ * the new period, without a view transition of its own, and may return a promise. Direction is 1 for next and -1 for previous.
+ * A mouse never swipes. Returns a cleanup.
+ */
+export function swipePeriod(panel, { canStep, step }) {
+  let down = null;
+  let axis = null;
+  let dx = 0;
+  let last = null;
+  let speed = 0;
+  const root = document.documentElement;
+  const directionOf = (distance) => (distance < 0 ? NEXT : PREVIOUS);
+
+  const settleBack = () => {
+    const { duration, easing } = slideTiming(panel);
+    panel.style.transition = duration ? `translate ${duration}ms ${easing}` : "";
+    panel.style.translate = "";
+  };
+  const page = (direction, from) => {
+    const change = () => {
+      panel.style.transition = "none";
+      panel.style.translate = "";
+      return step(direction);
+    };
+    if (!hasTransitionTypes()) {
+      change();
+      return;
+    }
+    root.style.setProperty(SWIPE_FROM, `${from}px`);
+    const transition = document.startViewTransition({ update: change, types: [periodMotion(direction)] });
+    // A skipped transition (a resize, another navigation) rejects ready; the period has still changed.
+    transition.ready?.catch(() => {});
+    transition.finished.catch(() => {}).finally(() => root.style.removeProperty(SWIPE_FROM));
+  };
+  const finish = (lifted) => {
+    if (!down) return;
+    down = null;
+    if (axis !== "x") return;
+    const direction = directionOf(dx);
+    const far = Math.abs(dx) >= SWIPE_STEP_PX;
+    const flick = Math.abs(dx) >= FLICK_MIN_PX && Math.abs(speed) >= FLICK_PX_PER_MS && Math.sign(speed) === Math.sign(dx);
+    if (lifted && (far || flick) && canStep(direction)) page(direction, dx);
+    else settleBack();
+  };
+  const listeners = {
+    pointerdown: (e) => {
+      if (e.pointerType === MOUSE || e.button !== PRIMARY_BUTTON || down) return;
+      down = { id: e.pointerId, x: e.clientX, y: e.clientY };
+      axis = null;
+      dx = 0;
+      speed = 0;
+      last = { x: e.clientX, at: Date.now() };
+    },
+    pointermove: (e) => {
+      if (!down || e.pointerId !== down.id) return;
+      const mx = e.clientX - down.x;
+      const my = e.clientY - down.y;
+      if (!axis && Math.hypot(mx, my) > MOVE_TOLERANCE_PX) {
+        axis = Math.abs(mx) > Math.abs(my) ? "x" : "y";
+        if (axis === "x") {
+          panel.setPointerCapture?.(e.pointerId);
+          panel.style.transition = "none";
+        }
+      }
+      if (axis !== "x") return;
+      const now = Date.now();
+      if (now > last.at) speed = (e.clientX - last.x) / (now - last.at);
+      last = { x: e.clientX, at: now };
+      dx = mx;
+      panel.style.translate = `${canStep(directionOf(dx)) ? dx : dx / EDGE_RESISTANCE}px 0`;
+    },
+    pointerup: (e) => {
+      if (down && e.pointerId === down.id) finish(true);
+    },
+    pointercancel: (e) => {
+      if (down && e.pointerId === down.id) finish(false);
+    },
+  };
+  for (const [type, listener] of Object.entries(listeners)) panel.addEventListener(type, listener);
+  return () => {
+    for (const [type, listener] of Object.entries(listeners)) panel.removeEventListener(type, listener);
+  };
+}
+
+// ---------- Compact title, images and the split view (#123, #124, #122) ----------
+
+const TOPBAR_TITLED = "ls-topbar--titled";
+const MEDIA = ".ls-media";
+const MEDIA_LOADED = "ls-media--loaded";
+const MEDIA_CACHED = "ls-media--cached";
+const MEDIA_FAILED = "ls-media--failed";
+
+/** Where a list page shows the open record in a pane beside the list (ls-split) rather than a dialog. The bundle uses the same width. */
+export const SPLIT_QUERY = "(min-width: 1200px)";
+
+/**
+ * Shows the page's title in its ls-topbar on a phone once the large title has scrolled up under the bar (#123): the bar takes
+ * ls-topbar--titled, and its title rises 8px as it fades in over motion-quick. Scrolling back down hides it again. Returns a cleanup.
+ */
+export function compactTitle(bar, title) {
+  if (typeof IntersectionObserver !== "function") return () => {};
+  const height = bar.offsetHeight;
+  const observer = new IntersectionObserver(
+    ([entry]) => {
+      const top = entry.rootBounds?.top ?? height;
+      bar.classList.toggle(TOPBAR_TITLED, !entry.isIntersecting && entry.boundingClientRect.bottom <= top);
+    },
+    { rootMargin: `-${height}px 0px 0px 0px` },
+  );
+  observer.observe(title);
+  return () => observer.disconnect();
+}
+
+/**
+ * Fades an ls-media image in over motion-base once it has loaded and decoded (#124), over the placeholder in the photo's main colour.
+ * An image the browser already has shows at once with no fade (ls-media--cached), and one that fails shows the failed state, never a
+ * broken-image glyph. Returns a cleanup.
+ */
+export function revealImage(img) {
+  const media = img.closest?.(MEDIA) ?? img.parentElement;
+  let live = true;
+  const loaded = (cached) => {
+    media.classList.remove(MEDIA_FAILED);
+    media.classList.toggle(MEDIA_CACHED, cached);
+    media.classList.add(MEDIA_LOADED);
+  };
+  const failed = () => {
+    media.classList.remove(MEDIA_LOADED, MEDIA_CACHED);
+    media.classList.add(MEDIA_FAILED);
+  };
+  if (img.complete && img.getAttribute("src")) {
+    if (img.naturalWidth) loaded(true);
+    else failed();
+  }
+  const onLoad = () => {
+    const show = () => {
+      if (live && !media.classList.contains(MEDIA_LOADED)) loaded(false);
+    };
+    Promise.resolve(typeof img.decode === "function" ? img.decode() : undefined).then(show, show);
+  };
+  const onError = () => {
+    if (live) failed();
+  };
+  img.addEventListener("load", onLoad);
+  img.addEventListener("error", onError);
+  return () => {
+    live = false;
+    img.removeEventListener("load", onLoad);
+    img.removeEventListener("error", onError);
   };
 }
