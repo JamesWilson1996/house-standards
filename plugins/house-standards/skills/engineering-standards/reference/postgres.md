@@ -12,14 +12,16 @@ Each service gets its own database (or its own schema and role on a shared clust
 | Money | `bigint` minor units plus a `currency char(3)` column; never `float` or `money` |
 | Enums | `text` with a `CHECK` constraint (or a lookup table), not native `enum` types |
 | Flexible data | `jsonb` only for genuinely schemaless payloads; anything queried or constrained gets real columns |
-| Deletes | Hard delete by default; soft delete (`deleted_at`) only where audit or undo is a requirement, with partial indexes `WHERE deleted_at IS NULL` |
+| Deletes | Hard delete by default for rows nobody types in and rows with no history; a record a person deletes that carries history (a bill with payments) goes to the bin for 30 days (`deleted_at`, with partial indexes `WHERE deleted_at IS NULL`). See `data-lifecycle.md` |
+| Retention | Every table has a stated retention with its reason in the service's `docs/retention.md`, applied by one scheduled sweep per service; each limit is a named constant with a test. See `data-lifecycle.md`, Retention |
+| Tenant data rights | Export, removing a person and deleting a tenant go through the `ExportTenantData` and `ForgetTenant` ports. See `data-lifecycle.md` |
 | Multi-tenancy | `tenant_id uuid not null` on every tenant-owned table, leading every index, enforced with row-level security policies |
 | Standard tables | `outbox`, `inbox` and `idempotency_keys` in every service that publishes, consumes or accepts commands |
-| Access | Repositories in the Postgres adapter only, using a query builder or SQL with typed results (e.g. Kysely, jOOQ, sqlc). No ORM entities leak into the domain |
+| Access | Repositories in the Postgres adapter only, using a query builder or SQL with typed results (such as Kysely, jOOQ, sqlc). No ORM entities leak into the domain |
 
 ## Migrations
 
-- Plain, forward-only SQL files in `migrations/`, numbered and run by one tool across all services (e.g. dbmate or Flyway) before the service starts.
+- Plain, forward-only SQL files in `migrations/`, numbered and run by one tool across all services (such as dbmate or Flyway) before the service starts.
 - Zero-downtime by default: expand, migrate data, then contract in a later release. Create indexes `CONCURRENTLY`; add columns nullable or with a default.
 - Review the query plan impact of every migration touching tables over 1 million rows.
 

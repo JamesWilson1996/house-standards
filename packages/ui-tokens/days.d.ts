@@ -35,6 +35,9 @@ export declare function monthLabel(month: Month): string;
 /** A month's weeks, Monday first; null pads the first and last week. */
 export declare function monthGrid(month: Month): (Day | null)[][];
 
+/** Items grouped by their plain day, earliest first, each day's items in their given order (#127). */
+export declare function groupByDay<T>(items: readonly T[], dayOf: (item: T) => Day): { day: Day; items: T[] }[];
+
 /** Where a key moves the focused day, or null for keys that don't move it. */
 export declare function moveFocus(day: Day, key: string, shiftKey?: boolean): Day | null;
 

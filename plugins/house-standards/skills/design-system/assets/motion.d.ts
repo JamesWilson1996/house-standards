@@ -28,8 +28,8 @@ export declare function moveSlot(list: HTMLElement, held: HTMLElement, place: ()
 /** Settles the held item into the slot on release; `drop()` ends the lifted state and puts it in the slot's place. */
 export declare function settle(held: HTMLElement, drop: () => void): Animation | null;
 
-/** Mouse lifts at once; touch lifts after LIFT_DELAY_MS unless the finger moves first. Returns a cleanup function. */
-export declare function pressToLift(card: HTMLElement, lift: (down: PointerEvent) => void): () => void;
+/** For a card or a row's ls-drag-handle. Mouse lifts at once; touch lifts after LIFT_DELAY_MS unless the finger moves first, then holds the page still until the finger is raised. Returns a cleanup function. */
+export declare function pressToLift(el: HTMLElement, lift: (down: PointerEvent) => void): () => void;
 
 /** Space a bar of the app's own covers at the top or bottom of the viewport, in px. */
 export interface EdgeInsets {
@@ -53,21 +53,29 @@ export declare function afterLeaving(el: Element): Promise<void>;
 export interface PagePlace {
   place: string;
   depth: number;
+  /** A place's own page: its tab's place in the row, from 0, so tabs page the way they lie (#126). */
+  tab?: number;
 }
 
 /** The view transition types the bundle animates between pages. */
-export type NavigationMotion = "ls-switch" | "ls-tab" | "ls-drill" | "ls-back";
+export type NavigationMotion = "ls-switch" | "ls-tab" | "ls-step-next" | "ls-step-previous" | "ls-drill" | "ls-back";
 
 /** The view transition type for a navigation, chosen by where it lands: another place fades through, deeper drills, shallower goes back, a sibling tab fades the panel. */
 export declare function navigationMotion(from: PagePlace, to: PagePlace): NavigationMotion;
 /** How long a toast stays, in ms: the motion-toast token. */
 export declare const TOAST_MS: number;
 
-/** Places a control's span.ls-marker on its current option (ls-segmented, ls-tabs). Slides over motion-base; jumps the first time and when `animate` is false. */
+/** Places a control's span.ls-marker on its current option (ls-segmented, ls-tabs), measured in the control's own coordinates. Slides over motion-base, starting two animation frames later; jumps at once the first time and when `animate` is false. */
 export declare function placeMarker(marker: HTMLElement, current: Element | null, options?: { animate?: boolean }): void;
 
-/** Calls `onTimeout` after TOAST_MS, holding the timer and the countdown line (ls-toast--held) while a mouse is over the toast or focus is inside. Returns a stop function. */
-export declare function toastTimer(toast: HTMLElement, onTimeout: () => void): () => void;
+/** Calls `onTimeout` after TOAST_MS, holding the timer and the countdown line (ls-toast--held) while a mouse is over the toast or focus is inside. With `keep` it never times out (ls-toast--kept). Returns a stop function. */
+export declare function toastTimer(toast: HTMLElement, onTimeout: () => void, options?: { keep?: boolean }): () => void;
+
+/** The element that takes `control`'s place when `row` leaves: the same control on the next staying row, else the previous one, else `fallback`. */
+export declare function nextInPlace(row: Element, control: Element | null, fallback?: HTMLElement | null): HTMLElement | null;
+
+/** If focus is inside a leaving row, moves it to nextInPlace(row, focused, fallback). Call before the row goes inert. Returns the element focused. */
+export declare function focusAfterLeaving(row: Element, fallback?: HTMLElement | null): HTMLElement | null;
 
 /** Fades a list's first six rows in motion-stagger apart (ls-stagger) on its first render with data, and takes the class off once they land. */
 export declare function staggerIn(list: Element): Promise<void>;
@@ -120,3 +128,51 @@ export interface PlaceMemory {
 
 /** Remembers each place's last page and scroll for the session. */
 export declare function placeMemory(): PlaceMemory;
+
+/** Values a line chart draws: numbers, or arrays of them nested as the chart needs. */
+export type LineValues = number | readonly LineValues[];
+
+/**
+ * Moves a line chart's values to new ones over motion-base (#120), calling `draw` each frame and with `to` last. A change of shape,
+ * or reduced motion, draws `to` at once. Returns a function that stops it where it is.
+ */
+export declare function moveLine<T extends LineValues>(from: T, to: T, draw: (values: T) => void, el?: Element): () => void;
+
+/** Calls `onPick` with the legend key's data-series on hover, focus or a press (aria-pressed), and null when none (#120). Returns a cleanup. */
+export declare function pickFromLegend(legend: Element, onPick: (series: string | null) => void): () => void;
+
+/** Rolls an ls-amount from the value on screen to `text`, dropping any old value still fading (#120). Resolves once the old one has gone. */
+export declare function rollAmount(amount: Element, text: string): Promise<void>;
+
+/** A sideways drag this far pages the period when let go. */
+export declare const SWIPE_STEP_PX: number;
+/** A flick pages from this far, at FLICK_PX_PER_MS or faster. */
+export declare const FLICK_MIN_PX: number;
+export declare const FLICK_PX_PER_MS: number;
+/** View transition types for another period. */
+export declare const STEP_NEXT: "ls-step-next";
+export declare const STEP_PREVIOUS: "ls-step-previous";
+
+/** 1 for the next period, -1 for the previous one. */
+export type StepDirection = 1 | -1;
+
+/** The view transition type for stepping a period by its buttons, so they page the same way as a swipe (#126). */
+export declare function stepMotion(direction: StepDirection): typeof STEP_NEXT | typeof STEP_PREVIOUS;
+
+/**
+ * Pages a period's panel by swiping (#126): it follows the finger sideways, then `step` runs inside a view transition that carries
+ * on from there, or the panel settles back. Vertical drags stay the page's scroll; a mouse never swipes. Returns a cleanup.
+ */
+export declare function swipeToStep(
+  panel: HTMLElement,
+  options: { canStep(direction: StepDirection): boolean; step(direction: StepDirection): void | Promise<void> },
+): () => void;
+
+/** Where a list page shows the open record beside the list (ls-split) rather than in a dialog (#122). */
+export declare const SPLIT_QUERY: "(min-width: 1200px)";
+
+/** Shows the page title in its ls-topbar once the large title has scrolled under the bar (#123). Returns a cleanup. */
+export declare function compactTitle(bar: HTMLElement, title: Element): () => void;
+
+/** Fades an ls-media image in once decoded, shows a cached one at once, and shows the failed state on error (#124). Returns a cleanup. */
+export declare function revealImage(img: HTMLImageElement): () => void;

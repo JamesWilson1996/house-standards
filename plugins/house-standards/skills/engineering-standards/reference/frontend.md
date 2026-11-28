@@ -7,13 +7,38 @@ TanStack fits the backend-owned model: Query treats the server as the source of 
 | App framework | TanStack Start (SSR) or TanStack Router as an SPA behind the BFF | Pick per app in its ADR; the folder layout is the same either way |
 | Language | TypeScript, `strict` on | No `any` without a comment explaining why |
 | Server state | TanStack Query | All data from the backend goes through Query. No copying server data into local stores |
-| URL state | TanStack Router search params, validated with Zod | Filters, sort and tabs live in the URL. Long lists load more with `useInfiniteQuery`, so their cursors stay in the query cache (design system, Long lists) |
-| Forms | TanStack Form with Zod | Client validation for shape only; business rules come back from the API as problem+json and map onto fields |
+| URL state | TanStack Router search params, validated with Zod (`zod/mini`) | Filters, sort and tabs live in the URL. Long lists load more with `useInfiniteQuery`, so their cursors stay in the query cache (design system, Long lists) |
+| Forms | TanStack Form with Zod (`zod/mini`) | Client validation for shape only; business rules come back from the API as problem+json and map onto fields |
 | Tables | TanStack Table, headless, `manualPagination` and `manualSorting` | The server sorts, filters and pages |
-| API client | Generated from each service's OpenAPI (e.g. orval or openapi-ts) into query and mutation hooks | No hand-written fetch calls |
-| Local UI state | React state, or a tiny store (e.g. TanStack Store) | Only for things the server never needs: open panels, draft text, theme choice |
+| API client | Generated from each service's OpenAPI (such as orval or openapi-ts) into query and mutation hooks | No hand-written fetch calls |
+| Local UI state | React state, or a tiny store (such as TanStack Store) | Only for things the server never needs: open panels, draft text, theme choice. One exception: when the session ends, the open form's values go to `sessionStorage` for the sign-in round trip and come back once (Lilac & Sage, Unsaved changes, #135) |
 | Styling | `@jameswilson1996/ui-tokens` (`tokens.css` + `bundle.css`), optionally Tailwind mapped to the tokens | No raw hex values, no other component kits |
 | Icons | Lucide | As set out in the design system |
+
+## Zod in the browser
+
+Frontends import Zod from `zod/mini`, never `zod` (#142). Zod 4's classic API is one object the bundler can't trim, so every schema that loads on startup pulls all of it: in Hearth that was 87.1 kB raw (25.5 kB gzip) of a 494.9 kB first load, against 32.9 kB raw (8.6 kB gzip) for the same schemas with `zod/mini`. The mini API is functions over a schema (`z.optional(z.string())`, `z.parse(schema, value)`) and checks passed to `.check()`.
+
+```ts
+import * as z from "zod/mini";
+
+export const billsSearch = z.object({
+  bill: z.catch(z.optional(z.string()), undefined),
+  sort: z.catch(z.optional(z.enum(["due", "amount"])), undefined),
+});
+```
+
+The verify workflow fails a frontend that imports `zod` or `zod/v4`: any package whose `package.json` depends on `@jameswilson1996/ui-tokens`. A repo with ESLint adds the same rule, so `lint:file` catches it while editing:
+
+```js
+// eslint.config.js, for the frontend packages' files
+{ rules: { "no-restricted-imports": ["error", { paths: [
+  { name: "zod", message: "Use zod/mini in the frontend, so the first load stays small (house frontend.md, Zod in the browser)." },
+  { name: "zod/v4", message: "Use zod/mini in the frontend, so the first load stays small (house frontend.md, Zod in the browser)." },
+] }] } }
+```
+
+A backend service keeps the classic API.
 
 ## Rules for state
 

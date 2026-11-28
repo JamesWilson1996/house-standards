@@ -23,6 +23,15 @@ workflow="$TARGET/.github/workflows/house-standards.yml"
 cp "$TEMPLATE/.github/workflows/house-standards.yml" "$workflow"
 echo "wrote   .github/workflows/house-standards.yml"
 
+# The PR template links the release checklist (#117). A repo's own template is kept.
+pr_template="$TARGET/.github/pull_request_template.md"
+if [ -f "$pr_template" ]; then
+  echo "kept    .github/pull_request_template.md (link the release checklist from it)"
+else
+  cp "$TEMPLATE/.github/pull_request_template.md" "$pr_template"
+  echo "created .github/pull_request_template.md"
+fi
+
 if [ ! -f "$TARGET/CLAUDE.md" ]; then
   sed "s/REPO_NAME/$(basename "$(cd "$TARGET" && pwd)")/" "$TEMPLATE/CLAUDE.md" > "$TARGET/CLAUDE.md"
   echo "created CLAUDE.md (fill in the repo-specific sections)"
