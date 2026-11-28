@@ -53,10 +53,12 @@ export declare function afterLeaving(el: Element): Promise<void>;
 export interface PagePlace {
   place: string;
   depth: number;
+  /** A place's own page: its tab's place in the row, from 0, so tabs page the way they lie (#126). */
+  tab?: number;
 }
 
 /** The view transition types the bundle animates between pages. */
-export type NavigationMotion = "ls-switch" | "ls-tab" | "ls-drill" | "ls-back";
+export type NavigationMotion = "ls-switch" | "ls-tab" | "ls-step-next" | "ls-step-previous" | "ls-drill" | "ls-back";
 
 /** The view transition type for a navigation, chosen by where it lands: another place fades through, deeper drills, shallower goes back, a sibling tab fades the panel. */
 export declare function navigationMotion(from: PagePlace, to: PagePlace): NavigationMotion;
@@ -148,22 +150,22 @@ export declare const SWIPE_STEP_PX: number;
 export declare const FLICK_MIN_PX: number;
 export declare const FLICK_PX_PER_MS: number;
 /** View transition types for another period. */
-export declare const PERIOD_NEXT: "ls-period-next";
-export declare const PERIOD_PREVIOUS: "ls-period-previous";
+export declare const STEP_NEXT: "ls-step-next";
+export declare const STEP_PREVIOUS: "ls-step-previous";
 
 /** 1 for the next period, -1 for the previous one. */
-export type PeriodDirection = 1 | -1;
+export type StepDirection = 1 | -1;
 
 /** The view transition type for stepping a period by its buttons, so they page the same way as a swipe (#126). */
-export declare function periodMotion(direction: PeriodDirection): typeof PERIOD_NEXT | typeof PERIOD_PREVIOUS;
+export declare function stepMotion(direction: StepDirection): typeof STEP_NEXT | typeof STEP_PREVIOUS;
 
 /**
  * Pages a period's panel by swiping (#126): it follows the finger sideways, then `step` runs inside a view transition that carries
  * on from there, or the panel settles back. Vertical drags stay the page's scroll; a mouse never swipes. Returns a cleanup.
  */
-export declare function swipePeriod(
+export declare function swipeToStep(
   panel: HTMLElement,
-  options: { canStep(direction: PeriodDirection): boolean; step(direction: PeriodDirection): void | Promise<void> },
+  options: { canStep(direction: StepDirection): boolean; step(direction: StepDirection): void | Promise<void> },
 ): () => void;
 
 /** Where a list page shows the open record beside the list (ls-split) rather than in a dialog (#122). */

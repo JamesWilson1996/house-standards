@@ -36,10 +36,10 @@ import {
   moveLine,
   pickFromLegend,
   rollAmount,
-  swipePeriod,
-  periodMotion,
-  PERIOD_NEXT,
-  PERIOD_PREVIOUS,
+  swipeToStep,
+  stepMotion,
+  STEP_NEXT,
+  STEP_PREVIOUS,
   SWIPE_STEP_PX,
   FLICK_MIN_PX,
   FLICK_PX_PER_MS,
@@ -482,6 +482,13 @@ test("navigationMotion fades through to another place, whatever the depth either
   assert.equal(navigationMotion({ place: "today", depth: 0 }, { place: "projects", depth: 1 }), "ls-switch");
   // Back from that board to Today fades through too, rather than sliding.
   assert.equal(navigationMotion({ place: "projects", depth: 1 }, { place: "today", depth: 0 }), "ls-switch");
+});
+
+test("navigationMotion pages between a place's tabs the way they lie, and fades when the order isn't given (#126)", () => {
+  assert.equal(navigationMotion({ place: "budget", depth: 0, tab: 0 }, { place: "budget", depth: 0, tab: 2 }), "ls-step-next");
+  assert.equal(navigationMotion({ place: "budget", depth: 0, tab: 2 }, { place: "budget", depth: 0, tab: 1 }), "ls-step-previous");
+  assert.equal(navigationMotion({ place: "budget", depth: 0 }, { place: "budget", depth: 0, tab: 1 }), "ls-tab");
+  assert.equal(navigationMotion({ place: "budget", depth: 0, tab: 1 }, { place: "budget", depth: 0, tab: 1 }), "ls-tab");
 });
 
 test("navigationMotion drills in and back within a place", () => {
@@ -1283,7 +1290,7 @@ const swipeSetup = ({ ends = [] } = {}) => {
   document.documentElement = root;
   const panel = new FakeNode({ width: 360 });
   const steps = [];
-  swipePeriod(panel, { canStep: (direction) => !ends.includes(direction), step: (direction) => steps.push(direction) });
+  swipeToStep(panel, { canStep: (direction) => !ends.includes(direction), step: (direction) => steps.push(direction) });
   return { root, panel, steps };
 };
 const fakePeriodTransitions = () => {
@@ -1301,14 +1308,14 @@ const fakePeriodTransitions = () => {
   return runs;
 };
 
-test("swipePeriod moves the panel with the finger, then pages from where it let go in a view transition (#126)", async (t) => {
+test("swipeToStep moves the panel with the finger, then pages from where it let go in a view transition (#126)", async (t) => {
   t.after(() => delete globalThis.ViewTransition);
   const runs = fakePeriodTransitions();
   const { root, panel, steps } = swipeSetup();
   drag(panel, 120, { lift: false });
   assert.equal(panel.style.translate, "-80px 0");
   touch(panel, "pointerup", 120);
-  assert.deepEqual(runs.map((r) => [r.types, r.from]), [[[PERIOD_NEXT], "-80px"]]);
+  assert.deepEqual(runs.map((r) => [r.types, r.from]), [[[STEP_NEXT], "-80px"]]);
   assert.deepEqual(steps, [1]);
   assert.equal(panel.style.translate, "");
   runs[0].end();
@@ -1316,7 +1323,7 @@ test("swipePeriod moves the panel with the finger, then pages from where it let 
   assert.equal(root.style.props["--ls-swipe-from"], undefined);
 });
 
-test("swipePeriod leaves a drag that starts up or down to the page's scroll, and never swipes for a mouse", () => {
+test("swipeToStep leaves a drag that starts up or down to the page's scroll, and never swipes for a mouse", () => {
   const { panel, steps } = swipeSetup();
   touch(panel, "pointerdown", SWIPE_START.x, SWIPE_START.y);
   touch(panel, "pointermove", SWIPE_START.x + 3, SWIPE_START.y + 20);
@@ -1330,7 +1337,25 @@ test("swipePeriod leaves a drag that starts up or down to the page's scroll, and
   assert.deepEqual(steps, []);
 });
 
-test("swipePeriod resists at the last period and settles back over motion-base", () => {
+test("swipeToStep leaves a swipe that starts in a field, on a handle or in a sideways scroller to it, and lets a lifted card take over", () => {
+  const { panel, steps } = swipeSetup();
+  const field = { closest: () => field };
+  fire(panel, "pointerdown", { pointerType: "touch", pointerId: 1, button: 0, clientX: SWIPE_START.x, clientY: SWIPE_START.y, target: field });
+  touch(panel, "pointermove", SWIPE_START.x - 100);
+  touch(panel, "pointerup", SWIPE_START.x - 100);
+  const table = { closest: () => null, scrollWidth: 900, clientWidth: 360, parentElement: panel, overflowX: "auto" };
+  globalThis.getComputedStyle = (el) => ({ overflowX: el?.overflowX ?? "visible", getPropertyValue: (name) => ({ "--motion-base": motionBase, "--ease-enter": EASING })[name] ?? "" });
+  fire(panel, "pointerdown", { pointerType: "touch", pointerId: 1, button: 0, clientX: SWIPE_START.x, clientY: SWIPE_START.y, target: table });
+  touch(panel, "pointermove", SWIPE_START.x - 100);
+  touch(panel, "pointerup", SWIPE_START.x - 100);
+  assert.deepEqual(steps, []);
+  panel.querySelector = (selector) => (selector === ".ls-lifted" ? {} : null);
+  drag(panel, 100);
+  assert.deepEqual(steps, []);
+  assert.equal(panel.style.translate, "");
+});
+
+test("swipeToStep resists at the last period and settles back over motion-base", () => {
   const { panel, steps } = swipeSetup({ ends: [-1] });
   drag(panel, 280, { lift: false });
   assert.equal(panel.style.translate, "20px 0");
@@ -1340,7 +1365,7 @@ test("swipePeriod resists at the last period and settles back over motion-base",
   assert.equal(panel.style.transition, `translate ${BASE_MS}ms ${EASING}`);
 });
 
-test("swipePeriod settles back from a short slow drag, but pages on a flick", (t) => {
+test("swipeToStep settles back from a short slow drag, but pages on a flick", (t) => {
   t.mock.timers.enable({ apis: ["Date"], now: 0 });
   const { panel, steps } = swipeSetup();
   touch(panel, "pointerdown", SWIPE_START.x);
@@ -1361,9 +1386,9 @@ test("swipePeriod settles back from a short slow drag, but pages on a flick", (t
   assert.ok(SWIPE_STEP_PX > FLICK_MIN_PX + 6 && FLICK_PX_PER_MS > 0);
 });
 
-test("periodMotion gives the stepper's buttons the same paging as a swipe", () => {
-  assert.deepEqual([periodMotion(1), periodMotion(-1)], [PERIOD_NEXT, PERIOD_PREVIOUS]);
-  assert.deepEqual([PERIOD_NEXT, PERIOD_PREVIOUS], ["ls-period-next", "ls-period-previous"]);
+test("stepMotion gives the stepper's buttons the same paging as a swipe", () => {
+  assert.deepEqual([stepMotion(1), stepMotion(-1)], [STEP_NEXT, STEP_PREVIOUS]);
+  assert.deepEqual([STEP_NEXT, STEP_PREVIOUS], ["ls-step-next", "ls-step-previous"]);
 });
 
 // ---------- Compact title, images and the split view (#123, #124, #122) ----------

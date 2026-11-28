@@ -1029,29 +1029,30 @@ button.ls-chart__key[aria-pressed="true"] { color: var(--ink); font-weight: 600;
 /* Within a place (a page's tabs, the board's column tabs, a stepper's period), apps mark the navigation ls-tab and wrap the part that
    changes in ls-tab-panel. The page header and tabs stay put; only the panel fades through, with no scale. The panel is named only during an
    ls-tab transition, so between places it fades with the page. Without a panel the page swaps at once. */
-html:active-view-transition-type(ls-tab, ls-period-next, ls-period-previous) .ls-tab-panel { view-transition-name: ls-tab-panel; }
+html:active-view-transition-type(ls-tab, ls-step-next, ls-step-previous) .ls-tab-panel { view-transition-name: ls-tab-panel; }
 html:active-view-transition-type(ls-pane) .ls-split__body { view-transition-name: ls-tab-panel; }
-html:active-view-transition-type(ls-tab, ls-pane, ls-period-next, ls-period-previous)::view-transition-old(ls-page) { animation: none; opacity: 0; }
-html:active-view-transition-type(ls-tab, ls-pane, ls-period-next, ls-period-previous)::view-transition-new(ls-page) { animation: none; }
-html:active-view-transition-type(ls-tab, ls-pane, ls-period-next, ls-period-previous)::view-transition-group(ls-page) { animation: none; }
+html:active-view-transition-type(ls-tab, ls-pane, ls-step-next, ls-step-previous)::view-transition-old(ls-page) { animation: none; opacity: 0; }
+html:active-view-transition-type(ls-tab, ls-pane, ls-step-next, ls-step-previous)::view-transition-new(ls-page) { animation: none; }
+html:active-view-transition-type(ls-tab, ls-pane, ls-step-next, ls-step-previous)::view-transition-group(ls-page) { animation: none; }
 ::view-transition-group(ls-tab-panel) { animation: none; } /* takes the new panel's size at once; the old one fades out over it */
 ::view-transition-old(ls-tab-panel) { animation: ls-fade-out var(--motion-quick) var(--ease-exit) both; }
 ::view-transition-new(ls-tab-panel) { animation: ls-fade var(--motion-base) var(--ease-enter) var(--motion-quick) both; }
 
-/* Another period pages sideways (decided 28 November, #126), from a swipe or the stepper's buttons alike (swipePeriod and periodMotion in
-   motion.js): the old period slides out as the new one slides in from the side it lies on, over motion-travel. A swipe starts both from
-   where the finger let go (--ls-swipe-from). The group clips them to the panel, so nothing slides over the sidebar or the header. The panel
-   has touch-action: pan-y (ls-swipe), so up and down stay the page's scroll. Tabs still fade. */
+/* The next or previous tab, a phone board's column or a period pages sideways (decided 28 November, #126), from a tap or a swipe alike
+   (stepMotion, swipeToStep and navigationMotion in motion.js): the old content slides out as the new slides in from the side it lies on,
+   over motion-travel. A swipe starts both from where the finger let go (--ls-swipe-from). The group clips them to the panel, so nothing
+   slides over the sidebar or the header. The panel has touch-action: pan-y (ls-swipe), so up and down stay the page's scroll. ls-tab, a
+   fade, is left for a panel change with no order. */
 .ls-swipe { touch-action: pan-y; }
-@keyframes ls-period-off-left { from { translate: var(--ls-swipe-from, 0px) 0; } to { translate: -100% 0; } }
-@keyframes ls-period-on-right { from { translate: calc(100% + var(--ls-swipe-from, 0px)) 0; } }
-@keyframes ls-period-off-right { from { translate: var(--ls-swipe-from, 0px) 0; } to { translate: 100% 0; } }
-@keyframes ls-period-on-left { from { translate: calc(-100% + var(--ls-swipe-from, 0px)) 0; } }
-html:active-view-transition-type(ls-period-next, ls-period-previous)::view-transition-group(ls-tab-panel) { overflow: clip; }
-html:active-view-transition-type(ls-period-next)::view-transition-old(ls-tab-panel) { animation: ls-period-off-left var(--motion-travel) var(--ease-enter) both; }
-html:active-view-transition-type(ls-period-next)::view-transition-new(ls-tab-panel) { animation: ls-period-on-right var(--motion-travel) var(--ease-enter) both; }
-html:active-view-transition-type(ls-period-previous)::view-transition-old(ls-tab-panel) { animation: ls-period-off-right var(--motion-travel) var(--ease-enter) both; }
-html:active-view-transition-type(ls-period-previous)::view-transition-new(ls-tab-panel) { animation: ls-period-on-left var(--motion-travel) var(--ease-enter) both; }
+@keyframes ls-step-off-left { from { translate: var(--ls-swipe-from, 0px) 0; } to { translate: -100% 0; } }
+@keyframes ls-step-on-right { from { translate: calc(100% + var(--ls-swipe-from, 0px)) 0; } }
+@keyframes ls-step-off-right { from { translate: var(--ls-swipe-from, 0px) 0; } to { translate: 100% 0; } }
+@keyframes ls-step-on-left { from { translate: calc(-100% + var(--ls-swipe-from, 0px)) 0; } }
+html:active-view-transition-type(ls-step-next, ls-step-previous)::view-transition-group(ls-tab-panel) { overflow: clip; }
+html:active-view-transition-type(ls-step-next)::view-transition-old(ls-tab-panel) { animation: ls-step-off-left var(--motion-travel) var(--ease-enter) both; }
+html:active-view-transition-type(ls-step-next)::view-transition-new(ls-tab-panel) { animation: ls-step-on-right var(--motion-travel) var(--ease-enter) both; }
+html:active-view-transition-type(ls-step-previous)::view-transition-old(ls-tab-panel) { animation: ls-step-off-right var(--motion-travel) var(--ease-enter) both; }
+html:active-view-transition-type(ls-step-previous)::view-transition-new(ls-tab-panel) { animation: ls-step-on-left var(--motion-travel) var(--ease-enter) both; }
 
 /* Opening something one level down (ls-drill) and Back (ls-back), the same at every width (decided 9 November): the new page slides over
    the old one from the right edge in motion-travel, and Back slides it off again in motion-base to show the parent underneath. Only the

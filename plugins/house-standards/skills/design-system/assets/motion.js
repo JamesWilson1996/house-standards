@@ -257,16 +257,19 @@ function afterMotion(el) {
 /**
  * The view transition type for a navigation between two pages (brand book Motion pattern 4), chosen by where it lands,
  * never by where the link sits. A page is its top-level place ("budget") and its depth: 0 for the place's own pages and
- * tabs, 1 for a page one level down, and so on.
+ * tabs, 1 for a page one level down, and so on. A place's own page also gives its tab's place in the row (`tab`, from 0).
  * - Another place: "ls-switch" (fade through), whatever page it lands on and however deep, Back included.
  * - Deeper in the same place: "ls-drill". Shallower: "ls-back".
- * - Another of the place's own pages (its tabs): "ls-tab". Another page at the same depth below them: "ls-switch".
+ * - Another of the place's own pages (its tabs): "ls-step-next" or "ls-step-previous" by the tabs' order, so the content pages
+ *   the way the tabs lie (#126); "ls-tab" (a fade) when either page has no `tab`. Another page below them: "ls-switch".
  */
 export function navigationMotion(from, to) {
   if (from.place !== to.place) return "ls-switch";
   if (to.depth > from.depth) return "ls-drill";
   if (to.depth < from.depth) return "ls-back";
-  return to.depth === 0 ? "ls-tab" : "ls-switch";
+  if (to.depth !== 0) return "ls-switch";
+  const ordered = Number.isInteger(from.tab) && Number.isInteger(to.tab) && from.tab !== to.tab;
+  return ordered ? stepMotion(Math.sign(to.tab - from.tab)) : "ls-tab";
 }
 /** How long a toast stays: the motion-toast token in ms, which its countdown line also uses. A test keeps it equal to tokens.json. */
 export const TOAST_MS = 6000;
@@ -762,35 +765,46 @@ export function rollAmount(amount, text) {
   return afterLeaving(old).then(() => old.remove());
 }
 
-// ---------- Paging a period by swiping (#126) ----------
+// ---------- Paging by swiping: periods, a page's tabs, a phone board's columns (#126) ----------
 
-/** A sideways drag this far pages to the next or previous period when it is let go. */
+/** A sideways drag this far pages to the next or previous tab, column or period when it is let go. */
 export const SWIPE_STEP_PX = 56;
 /** A quicker flick pages from this far, when the finger leaves at FLICK_PX_PER_MS or faster. */
 export const FLICK_MIN_PX = 24;
 export const FLICK_PX_PER_MS = 0.5;
 /** At the first or last period the panel follows the finger at a quarter of its distance. */
 const EDGE_RESISTANCE = 4;
-/** The view transition types for another period: the new period comes in from the right (next) or the left (previous). */
-export const PERIOD_NEXT = "ls-period-next";
-export const PERIOD_PREVIOUS = "ls-period-previous";
+/** The view transition types for the next or previous tab, column or period: the new one comes in from the right (next) or the left (previous). */
+export const STEP_NEXT = "ls-step-next";
+export const STEP_PREVIOUS = "ls-step-previous";
 const SWIPE_FROM = "--ls-swipe-from";
 const NEXT = 1;
 const PREVIOUS = -1;
 
-/** The view transition type for stepping a period by its buttons, so they page the same way as a swipe. */
-export const periodMotion = (direction) => (direction > 0 ? PERIOD_NEXT : PERIOD_PREVIOUS);
+/** The view transition type for a step by a tab, a column tab or a stepper's buttons, so they page the same way as a swipe. */
+export const stepMotion = (direction) => (direction > 0 ? STEP_NEXT : STEP_PREVIOUS);
+// A swipe that starts on these is theirs: typing, a slider, a drag handle.
+const SWIPE_IGNORES = "input, textarea, select, [contenteditable], .ls-drag-handle";
+const SIDEWAYS_SCROLL = ["auto", "scroll"];
+// A swipe that starts inside something that scrolls sideways (a wide table, a tab row, the filter chips) scrolls it instead.
+const startsInSideScroller = (target, panel) => {
+  for (let el = target; el && el !== panel; el = el.parentElement) {
+    if (el.scrollWidth > el.clientWidth && SIDEWAYS_SCROLL.includes(getComputedStyle(el).overflowX)) return true;
+  }
+  return false;
+};
 
 /**
- * Pages a period's panel (the ls-tab-panel under a stepper) by swiping (#126). A drag that starts sideways moves the panel with the
- * finger; one that starts up or down is the page's scroll and is left alone, since the panel has touch-action: pan-y. Let go past
- * SWIPE_STEP_PX, or with a flick, and `step(direction)` runs inside a view transition of type PERIOD_NEXT or PERIOD_PREVIOUS that
- * starts from where the finger left the panel, so the old period slides out as the new one slides in. Short of that, or at an end
- * (`canStep(direction)` false, where the panel follows at a quarter of the finger), it settles back over motion-base. `step` renders
- * the new period, without a view transition of its own, and may return a promise. Direction is 1 for next and -1 for previous.
- * A mouse never swipes. Returns a cleanup.
+ * Pages an ls-tab-panel by swiping (#126): a page's tabs, a phone board's columns, or a stepper's periods. A drag that starts
+ * sideways moves the panel with the finger; one that starts up or down is the page's scroll and is left alone, since the panel has
+ * touch-action: pan-y. Let go past SWIPE_STEP_PX, or with a flick, and `step(direction)` runs inside a view transition of type
+ * STEP_NEXT or STEP_PREVIOUS that starts from where the finger left the panel, so the old content slides out as the new slides in.
+ * Short of that, or at an end (`canStep(direction)` false, where the panel follows at a quarter of the finger), it settles back over
+ * motion-base. A swipe that starts in a field, on a drag handle or inside something that scrolls sideways is left to it, and one under
+ * way stops when a card lifts. `step` renders the new content, without a view transition of its own, and may return a promise.
+ * Direction is 1 for next and -1 for previous. A mouse never swipes. Returns a cleanup.
  */
-export function swipePeriod(panel, { canStep, step }) {
+export function swipeToStep(panel, { canStep, step }) {
   let down = null;
   let axis = null;
   let dx = 0;
@@ -815,7 +829,7 @@ export function swipePeriod(panel, { canStep, step }) {
       return;
     }
     root.style.setProperty(SWIPE_FROM, `${from}px`);
-    const transition = document.startViewTransition({ update: change, types: [periodMotion(direction)] });
+    const transition = document.startViewTransition({ update: change, types: [stepMotion(direction)] });
     // A skipped transition (a resize, another navigation) rejects ready; the period has still changed.
     transition.ready?.catch(() => {});
     transition.finished.catch(() => {}).finally(() => root.style.removeProperty(SWIPE_FROM));
@@ -833,6 +847,7 @@ export function swipePeriod(panel, { canStep, step }) {
   const listeners = {
     pointerdown: (e) => {
       if (e.pointerType === MOUSE || e.button !== PRIMARY_BUTTON || down) return;
+      if (e.target?.closest?.(SWIPE_IGNORES) || startsInSideScroller(e.target, panel)) return;
       down = { id: e.pointerId, x: e.clientX, y: e.clientY };
       axis = null;
       dx = 0;
@@ -851,6 +866,12 @@ export function swipePeriod(panel, { canStep, step }) {
         }
       }
       if (axis !== "x") return;
+      // A card held for dragging takes over the finger.
+      if (panel.querySelector?.(".ls-lifted")) {
+        dx = 0;
+        finish(false);
+        return;
+      }
       const now = Date.now();
       if (now > last.at) speed = (e.clientX - last.x) / (now - last.at);
       last = { x: e.clientX, at: now };

@@ -457,7 +457,7 @@ Layout:
 - Settings is one place, in the sidebar and in the account menu on a phone, with the page header's tabs: **Household** first (the household, its people and invites), then one tab per area that has settings, in the nav's order ("Budget", "Meals", "Shopping"), then **This device** last (Appearance, then Sign out). Each tab is its own route (`/settings/budget`), so an area can link straight to its settings and Back returns there.
 - An app with 6 cards or fewer in all uses one page with no tabs, in the same order. Past 6 cards, or once two areas have settings, it uses the tabs. A tab that would hold one switch goes in Household instead.
 - Each tab is a column of `ls-card`s, one per group, each with an `h2` and an `ls-form`. A tab holds 5 cards at most; a sixth means the area needs splitting or a setting belongs elsewhere (below).
-- Switching tabs is `ls-tab`: only the `ls-tab-panel` fades through (Navigation motion).
+- Switching tabs pages the `ls-tab-panel` sideways the way the tabs lie, by a tap or, on a phone, a swipe (Navigation motion).
 
 Where each setting lives:
 
@@ -854,7 +854,7 @@ Example markup:
 Switch between views of the same object. `div.ls-tabs[role=tablist] > button.ls-tab[role=tab]`; the active tab has `aria-selected="true"`.
 
 - Consumer provides: tab labels and the panels. Each tab is a route segment or search param (TanStack Router) so it survives reload and can be linked.
-- Switching tabs fades the content below through (see Tab bar); the content never slides. The underline slides to the new tab over `motion-base` (#107): put `span.ls-marker` with `aria-hidden="true"` first in the `ls-tabs` and place it with `placeMarker(marker, tab)` as for the segmented control (Choosing one option). The tab row can scroll sideways on a phone; the marker scrolls with it, and `placeMarker` adds the row's `scrollLeft`, so the underline stays under its tab when the row is scrolled (#148).
+- Switching tabs pages the content below sideways the way the tabs lie (decided 28 November, #126): the old content slides out as the new slides in over `motion-travel`, and on a phone the panel can be swiped (`ls-swipe` and `swipeToStep`, as in Stepper). The router gives the type from each tab's place in the row (Navigation motion). The underline slides to the new tab over `motion-base` (#107): put `span.ls-marker` with `aria-hidden="true"` first in the `ls-tabs` and place it with `placeMarker(marker, tab)` as for the segmented control (Choosing one option). The tab row can scroll sideways on a phone; the marker scrolls with it, and `placeMarker` adds the row's `scrollLeft`, so the underline stays under its tab when the row is scrolled (#148).
 - A tab that is its own route is a link: `a.ls-tab` with `role="tab"` and `aria-selected`. The bundle takes the link underline off, as for `a.ls-btn` (#88).
 
 Example markup:
@@ -1038,19 +1038,20 @@ router.subscribe("onResolved", ({ fromLocation, toLocation }) => {
 
 Every navigation between pages takes its motion from where it lands, never from where the link sits, so a link from one module to another moves the same way as the tab bar (brand book Motion pattern 4). The router chooses it once for every link and for Back and Forward; links don't pass their own types.
 
-Each route says where it sits in `staticData`: its top-level `place` (`"budget"`, matching its tab bar item) and its `depth`, 0 for the place's own pages and tabs and 1 for a page one level down (a bill, a board). `navigationMotion(from, to)` from `@jameswilson1996/ui-tokens/motion.js` turns two of those into the view transition type:
+Each route says where it sits in `staticData`: its top-level `place` (`"budget"`, matching its tab bar item) and its `depth`, 0 for the place's own pages and tabs and 1 for a page one level down (a bill, a board). A place's own pages also give `tab`, their tab's place in the page header's row from 0, so moving between them pages the way the tabs lie (#126). `navigationMotion(from, to)` from `@jameswilson1996/ui-tokens/motion.js` turns two of those into the view transition type:
 
 | From → to | Type | Seen as |
 | --- | --- | --- |
 | Another place, at any depth (the tab bar, Today's "All bills", a shopping item's meal, Back from any of them) | `ls-switch` | Fade through |
 | Deeper in the same place | `ls-drill` | Slides in over the old page from the right |
 | Shallower in the same place (the page header's back link, Back) | `ls-back` | Slides off to the right, showing the parent |
-| Another of the place's own pages (its tabs) | `ls-tab` | Only the `ls-tab-panel` fades through |
+| Another of the place's own pages (its tabs), with `tab` set | `ls-step-next` or `ls-step-previous` | Only the `ls-tab-panel` pages sideways, the way the tabs lie |
+| The same, where a page gives no `tab` | `ls-tab` | Only the `ls-tab-panel` fades through |
 | Another page at the same depth below them (one bill to the next) | `ls-switch` | Fade through |
 
 - A link into another place never drills, even when it lands on a page one level down (Today's "Kitchen snagging" card opening the board): a slide promises that Back returns to the page underneath, and that page belongs to another place. The page header there still shows its own place's back link ("Projects"), which goes back with `ls-back`.
 - A link to one record in another place lands on the page that lists it, fades through, then points at its row: scrolled into view and marked with `ls-flash` (pattern 5). It doesn't open that place's dialog over a page the user hasn't seen. Inside a place, record details still open in a dialog (see Dialog).
-- Changes to the search params only (a dialog's param, a filter, a stepper's period) take no page motion from the router: dialogs and filters have their own, and the stepper's links pass `viewTransition={{ types: ["ls-tab"] }}` themselves.
+- Changes to the search params only (a dialog's param, a filter, a stepper's period) take no page motion from the router: dialogs and filters have their own, and the stepper's links and a phone board's column tabs pass `viewTransition={{ types: [stepMotion(direction)] }}` themselves.
 - Without a router, call `switchView`, `switchPanel` or `drillView` with the type `navigationMotion` gives.
 
 #### While the next page loads
@@ -1060,7 +1061,7 @@ A navigation's motion lands on the finished page, or on its placeholders, never 
 - Hold: the current page stays on screen while the next page's main query loads, for up to `motion-wait` (400ms). The tapped link or tab shows it was pressed at once (`:active`, and the sidebar or tab bar's current place changes straight away); nothing else changes.
 - Answered in time: the motion runs to the finished page.
 - Past `motion-wait`: the motion runs to the page with its placeholders (the route's pending component, the page's real header and components holding `ls-placeholder`s), and the content then replaces them in place with no second motion.
-- Search params (a stepper's period, a filter, the board's column on a phone) follow the same rule for the `ls-tab-panel`: the route's loader depends on them, so the panel holds its old content up to `motion-wait`, then fades to the new period or to placeholders. Don't keep the old figures on screen with `placeholderData: keepPreviousData` for a query a navigation waits on: the fade would run to the old period and the new one would swap in after it. A search box's results, which change as you type, keep the old rows instead, with no motion.
+- Search params (a stepper's period, a filter, the board's column on a phone) follow the same rule for the `ls-tab-panel`: the route's loader depends on them, so the panel holds its old content up to `motion-wait`, then pages to the new period or to placeholders. Don't keep the old figures on screen with `placeholderData: keepPreviousData` for a query a navigation waits on: the fade would run to the old period and the new one would swap in after it. A search box's results, which change as you type, keep the old rows instead, with no motion.
 - Preload on intent (hover, focus, touch start), so the wait is rare.
 - A dialog's param opens the dialog at once, with its own placeholders; the hold is for pages and panels.
 
@@ -1203,8 +1204,8 @@ if (matchMedia("(display-mode: standalone)").matches) {
 - Each item is at least 44px wide and 56px tall (`tabbar-height` 64px less `space-1` padding), plus `env(safe-area-inset-bottom)` below the bar for the home indicator. The page needs `<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">` for the safe area to apply.
 - While the tab bar shows, the bundle pads `body` by the bar's height so the last line scrolls clear of it, and hides `ls-nav`. `ls-toasts` and a floating primary action sit above the bar; with a floating primary the padding also clears the button (`fab-height` plus `space-4`, #94).
 - Switching tabs fades the page through (brand book Motion pattern 4, decided 9 November): the old page fades out over `motion-quick`, then the new one fades in and grows from 96% over `motion-base`, so two pages never show at once. Nothing slides. The sidebar does the same. The tab bar itself never moves and stays above the page throughout, however long the page (#91); its current item changes at once. Each tab keeps its own scroll position and state where the router allows.
-- Within a place (a page's `ls-tabs`, the board's column tabs, a stepper's period) the page holds still and only the content below the tabs fades through, with no scale (decided 9 November, since fading the whole screen to change Overview to Bills was jarring). Wrap that content in `div.ls-tab-panel`, once per page, and mark the navigation `ls-tab`. The bundle names the panel only during an `ls-tab` transition. Without a panel the page swaps at once.
-- The router marks these navigations with the `ls-switch` view transition type, and an `ls-tab` within a place, from each route's place and depth (see Navigation motion in App shell); the bundle animates only those. Without a router, use `switchView` and `switchPanel`. Browsers without View Transitions switch at once, and reduced motion makes the fade 0ms. Browsers with View Transitions but without transition types (Safari 18.0 and 18.1) fade through on every navigation, drill-downs included, since the bundle's fade through is the default for any view transition; apps need no check for them. Only `main.ls-main` moves (see Page motion in App shell), so the tab bar, sidebar and toasts stay still with nothing to add.
+- Within a place (a page's `ls-tabs`, a phone board's column tabs, a stepper's period) the page holds still and only the content below the tabs moves (decided 9 November, since fading the whole screen to change Overview to Bills was jarring). It pages sideways the way the tabs lie (decided 28 November, #126): the old content slides out as the new slides in over `motion-travel`, and on a phone a swipe on the panel does the same, following the finger first. Wrap that content in `div.ls-tab-panel ls-swipe`, once per page, mark the navigation `stepMotion(direction)`, and attach `swipeToStep` to the panel on a phone. The bundle names the panel only during these transitions. Without a panel the page swaps at once.
+- The router marks these navigations with the `ls-switch` view transition type, and `ls-step-next` or `ls-step-previous` within a place, from each route's place, depth and tab (see Navigation motion in App shell); the bundle animates only those. Without a router, use `switchView` and `switchPanel`. Browsers without View Transitions switch at once, and reduced motion makes the fade 0ms. Browsers with View Transitions but without transition types (Safari 18.0 and 18.1) fade through on every navigation, drill-downs included, since the bundle's fade through is the default for any view transition; apps need no check for them. Only `main.ls-main` moves (see Page motion in App shell), so the tab bar, sidebar and toasts stay still with nothing to add.
 
 ```ts
 // Fades through to the next tab; update swaps the content. Falls back to an instant swap.
@@ -1215,10 +1216,10 @@ export function switchView(update: () => void) {
 ```
 
 ```ts
-// Fades only the ls-tab-panel through, for a page's own tabs and periods.
-export function switchPanel(update: () => void) {
+// Pages only the ls-tab-panel, for a page's own tabs, a phone board's columns and periods: 1 for the next one, -1 for the previous.
+export function switchPanel(direction: 1 | -1, update: () => void) {
   if (!document.startViewTransition) return update();
-  document.startViewTransition({ update, types: ["ls-tab"] });
+  document.startViewTransition({ update, types: [stepMotion(direction)] });
 }
 ```
 - Consumer provides: the links (TanStack Router `<Link>` with `activeProps={{ "aria-current": "page" }}`) and the counts from the API.
@@ -1356,18 +1357,18 @@ Moves a list through time one period at a time: Budget's month, Meals' week. Pre
 - Label: `span.ls-stepper__long` ("November 2026", "Week of 9 November") and `span.ls-stepper__short` (`aria-hidden="true"`; "Nov 2026", "9 Nov"). On a phone the short one shows and the long one is read by screen readers, so the stepper leaves room in a filter bar. The label has `aria-live="polite"` so a step is announced.
 - Back to now: `ls-stepper__now` in `link` colour, "This month" or "This week". Render it only when the stepper is away from now.
 - The period lives in the URL search params (`?month=2026-11`, Zod-validated), so Back steps back and a link opens the same period. A month is a plain calendar month with no time zone; "now" comes from the app's `Clock` in the household's zone.
-- Changing period pages the content below sideways (decided 28 November, #126): the old period slides out as the new one slides in from the side it lies on, over `motion-travel`. Navigate with `periodMotion(direction)` from `motion.js` as the view transition type (`ls-period-next` or `ls-period-previous`) and wrap the content in `ls-tab-panel`. The stepper and the header stay still.
-- Swipe (#126): on a phone the panel also takes `ls-swipe` and `swipePeriod(panel, { canStep, step })`. A sideways drag moves it with the finger; let go past 56px, or with a flick, and it pages on from there; short of that, or at the first or last period (`canStep` false, where it follows at a quarter of the finger), it settles back over `motion-base`. A drag that starts up or down stays the page's scroll, and a mouse never swipes. `step` navigates without a view transition of its own, since `swipePeriod` starts one. The buttons stay, for the keyboard and so the swipe can be found.
+- Changing period pages the content below sideways (decided 28 November, #126): the old period slides out as the new one slides in from the side it lies on, over `motion-travel`. Navigate with `stepMotion(direction)` from `motion.js` as the view transition type (`ls-step-next` or `ls-step-previous`) and wrap the content in `ls-tab-panel`. The stepper and the header stay still.
+- Swipe (#126): on a phone the panel also takes `ls-swipe` and `swipeToStep(panel, { canStep, step })`. A sideways drag moves it with the finger; let go past 56px, or with a flick, and it pages on from there; short of that, or at the first or last period (`canStep` false, where it follows at a quarter of the finger), it settles back over `motion-base`. A drag that starts up or down stays the page's scroll, and a mouse never swipes. `step` navigates without a view transition of its own, since `swipeToStep` starts one. The buttons stay, for the keyboard and so the swipe can be found.
 
 ```ts
-import { periodMotion, swipePeriod } from "@jameswilson1996/ui-tokens/motion.js";
+import { stepMotion, swipeToStep } from "@jameswilson1996/ui-tokens/motion.js";
 
 const go = (direction: 1 | -1) => navigate({ search: { week: addDays(week, 7 * direction) } });
 // The buttons: the router's own view transition, typed so it pages.
 const onStep = (direction: 1 | -1) =>
-  navigate({ search: { week: addDays(week, 7 * direction) }, viewTransition: { types: [periodMotion(direction)] } });
-// The swipe: swipePeriod runs the transition, from where the finger let go.
-useEffect(() => swipePeriod(panelRef.current!, { canStep: (d) => d < 0 || week < lastWeek, step: go }), [week]);
+  navigate({ search: { week: addDays(week, 7 * direction) }, viewTransition: { types: [stepMotion(direction)] } });
+// The swipe: swipeToStep runs the transition, from where the finger let go.
+useEffect(() => swipeToStep(panelRef.current!, { canStep: (d) => d < 0 || week < lastWeek, step: go }), [week]);
 ```
 - In a list's filter bar it is the scope and goes in `ls-filterbar__scope`, before the scrolling row (see Filter bar). On a page without filters it can sit alone above the content.
 - 36px tall with 30px buttons on desktop; 44px tall with 40px buttons on a phone. On a phone `ls-stepper__now` wraps onto two lines when the stepper would be wider than its line, so a long "This budget month" still fits 288px (#96). Keep it to three words.
@@ -1388,7 +1389,7 @@ Columns of numbered cards that move between stages: a project's To do, In progre
 - Column: `div.ls-column__head` with `h2.ls-column__title` wrapping a `button.ls-column__toggle` (`aria-expanded`, `aria-controls` on the cards, a 16px Lucide `chevron-down` that turns when folded) and `span.ls-column__count`; then `ol.ls-column__cards`. A folded column gets `ls-column--folded` and shows only its head. Fold state is per device (local storage), not on the server.
 - Card: `article.ls-board__card` in an `li`, with `div.ls-board__top` (`span.ls-board__number` "#4" and an optional badge), `button.ls-board__title` (or a link) and an optional `p.ls-board__meta`. The title's hit area covers the whole card, and it opens the card in an `ls-dialog` with the open state in the URL, growing out of the card (see Opening from a row in Motion utilities). Cards hold no other buttons.
 - Desktop: columns sit side by side at `board-column-width` (280px); the board scrolls sideways when they don't fit. The board is `position: relative`, so everything in it, a count's `ls-sr-only` text included, stays inside its scroll and never widens the page (#93).
-- Phone (decided 8 November, #26): one column at a time. The columns become the page header's tab row (`div.ls-tabs.ls-page-header__tabs.ls-board__tabs`, each tab "To do" with `span.ls-tab__count`), sticky at the top as in Page header. The column on screen has `ls-column--current`; the others and the column heads are hidden. The current column lives in the URL (`?column=todo`). The tab row is hidden above 640px, where every column shows.
+- Phone (decided 8 November, #26): one column at a time. Changing column pages the board sideways like any tab, by its tab or a swipe on the board (`ls-tab-panel ls-swipe` and `swipeToStep` at 640px and below only, since wider the board scrolls sideways itself); a card's 350ms press still lifts it, and a lifted card takes over from the swipe. The columns become the page header's tab row (`div.ls-tabs.ls-page-header__tabs.ls-board__tabs`, each tab "To do" with `span.ls-tab__count`), sticky at the top as in Page header. The column on screen has `ls-column--current`; the others and the column heads are hidden. The current column lives in the URL (`?column=todo`). The tab row is hidden above 640px, where every column shows.
 - Dragging (brand book Motion pattern 1): cards have no handle. A mouse drag starts at once; on touch the card lifts after a 350ms press, with a 15ms vibration where supported, so a swipe still scrolls (`pressToLift`). The lifted card takes `ls-lifted ls-lifted--tilt`, an `ls-drop-slot` opens where it will land (`moveSlot` in Motion utilities), and the column under the pointer gets `ls-column--drop`. On a phone, dragging onto a tab gives it `ls-tab--drop`; holding there for 500ms switches to that column so the card can be placed in it, and letting go on the tab puts the card at the top of that column.
 - When the tab hold switches columns on a phone, the card's own column stops being current. The bundle keeps a non-current column that holds `ls-lifted` as a zero-height box (`:has(.ls-lifted)`), so the fixed card stays drawn under the finger. Drag code that measures drop targets skips columns whose height is 0.
 - When the columns don't fit, holding a card within 48px of the board's left or right edge scrolls the board that way, faster the nearer the edge; in a column taller than the screen (on a phone, the whole page), the top and bottom edges scroll it up and down the same way. `scrollWhileHeld` does both, as in Motion utilities: pass the board and the page.
@@ -2111,7 +2112,7 @@ Classes for the patterns in the brand book's Motion section. Their durations com
 - `ls-flash--failed`: the row a failed one-tap command put back (A command failed).
 - A count on `ls-tabbar__badge`, `ls-chip__count` or `ls-tab__count` uses the Amount component below, so it rolls when it changes (#109).
 - `moveLine` and `pickFromLegend`: a line chart's values moving to new ones, and a series picked out from the legend (Chart, #120). `rollAmount`: an amount rolling outside React.
-- `ls-swipe`, `swipePeriod` and `periodMotion`: a period paging sideways, by a swipe or its buttons (Stepper, #126).
+- `ls-swipe`, `swipeToStep` and `stepMotion`: a page's tabs, a phone board's columns and a period paging sideways, by a tap or a swipe (Tabs, Board, Stepper, #126).
 - `compactTitle`: the compact title in a phone's `ls-topbar` (Top bar, #123). `revealImage`: an `ls-media` photo fading in (Media, #124).
 - `ls-selectbar--leaving`: the selection bar leaving (Selection, #125).
 
@@ -2194,7 +2195,7 @@ A row that stays in its list but lands somewhere else after a command slides to 
 | --- | --- |
 | One row, after its own command (a bill marked paid moves down a date-sorted list; an item added again goes back to To get's place) | The row and the rows between slide to their new places over `motion-base` |
 | One row, changed on another device while the list is on screen | The same slide |
-| The whole list re-sorted (a column header, a filter, a search) | No slide: it changes at once, or its `ls-tab-panel` fades when the change is a navigation (Navigation motion) |
+| The whole list re-sorted (a column header, a filter, a search) | No slide of rows: it changes at once, or its `ls-tab-panel` moves with the navigation (Navigation motion) |
 | A row moves from one list on the page to another (To get to Picked up) | It leaves the first as a ticked row does (`ls-list__row--leaving`) and enters the second with `ls-enter` |
 
 - Capture every row before the change and slide them all after it, so the rows between slide aside as the moved one passes. Rows already in place don't move.
