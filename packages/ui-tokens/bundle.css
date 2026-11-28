@@ -352,9 +352,10 @@ code, kbd { font-family: var(--font-mono); font-size: 13px; background: var(--su
 .ls-progress__bar::-webkit-progress-bar { background: var(--surface-sunken); border-radius: var(--radius-pill); }
 .ls-progress__bar::-webkit-progress-value { background: var(--ls-progress-fill); border-radius: var(--radius-pill); }
 .ls-progress__bar::-moz-progress-bar { background: var(--ls-progress-fill); border-radius: var(--radius-pill); }
-/* A div bar (#107) moves its fill to the new value over motion-base; <progress> can't animate, so it jumps. The fill slides rather than
-   scales, so its rounded end keeps its shape. A first render shows the value at once, since a transition needs a value to change from. */
-div.ls-progress__bar { position: relative; }
+/* A div bar (#107), or a span inside a line of text (#144), moves its fill to the new value over motion-base; <progress> can't animate,
+   so it jumps. The fill slides rather than scales, so its rounded end keeps its shape. A first render shows the value at once, since a
+   transition needs a value to change from. */
+.ls-progress__bar:not(progress) { position: relative; }
 .ls-progress__fill { position: absolute; inset: 0; border-radius: inherit; background: var(--ls-progress-fill);
   translate: calc((min(var(--ls-progress-value, 0), 1) - 1) * 100%) 0;
   transition: translate var(--motion-base) var(--ease-enter), background-color var(--motion-quick) ease; }
@@ -945,7 +946,8 @@ html:active-view-transition-type(ls-launch)::view-transition-old(ls-page) { anim
 .ls-lifted--tilt { rotate: 1.5deg; } /* board cards; list rows stay level */
 .ls-drop-slot { list-style: none; box-sizing: border-box; border: 2px dashed var(--accent); border-radius: var(--radius-md); background: var(--accent-soft); }
 .ls-dragging { cursor: grabbing; -webkit-user-select: none; user-select: none; }
-.ls-drag-handle { cursor: grab; touch-action: none; } /* a finger on the handle drags instead of scrolling */
+/* A swipe that starts on the handle scrolls; a 350ms press lifts the row (pressToLift, #149), which then holds the page still. */
+.ls-drag-handle { cursor: grab; touch-action: manipulation; }
 
 /* ---------- Motion that finishes a change (decided 25 November, #107) ---------- */
 @keyframes ls-roll-out { to { opacity: 0; translate: 0 -4px; } }
@@ -1035,7 +1037,7 @@ html:active-view-transition-type(ls-origin-back)::view-transition-group(ls-origi
 
 /* ---------- Polish (decided 25 November, #109) ---------- */
 /* Android draws its own blue tap highlight and zooms on a quick double tap. Controls with their own pressed state need neither.
-   :where keeps these at no specificity, so a drag handle's touch-action: none still wins. */
+   :where keeps these at no specificity, so a component's own touch-action (a sheet's handle) still wins. */
 :where(.ls-btn, .ls-chip, .ls-tabbar__item, .ls-nav__item, .ls-tab, .ls-segmented__option, .ls-list__title, .ls-board__title, .ls-board__card,
   .ls-menu__item, .ls-check, .ls-switch, .ls-toast__action, .ls-column__toggle, .ls-stepper__step, .ls-stepper__now, .ls-page-header__account) {
   -webkit-tap-highlight-color: transparent; touch-action: manipulation; }

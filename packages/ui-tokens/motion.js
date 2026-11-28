@@ -94,12 +94,28 @@ export function settle(held, drop) {
   return slideFrom(captured)[0] ?? null;
 }
 
+// Once a touch has lifted an item, its moves drag it: cancelling them keeps the browser from scrolling under the finger.
+const holdPageStill = (el) => {
+  const still = (e) => e.preventDefault();
+  const release = () => {
+    el.removeEventListener("touchmove", still);
+    el.removeEventListener("touchend", release);
+    el.removeEventListener("touchcancel", release);
+  };
+  el.addEventListener("touchmove", still, { passive: false });
+  el.addEventListener("touchend", release);
+  el.addEventListener("touchcancel", release);
+  return release;
+};
+
 /**
- * Lifts a card with no handle: a mouse lifts it at once; on touch it lifts after LIFT_DELAY_MS with a short
- * vibration, and moving first means the finger is scrolling, so nothing lifts. Returns a function that removes it.
+ * Lifts a card with no handle, or a list row by its ls-drag-handle: a mouse lifts it at once; on touch it lifts after
+ * LIFT_DELAY_MS with a short vibration, and moving first means the finger is scrolling, so nothing lifts. Once a touch has
+ * lifted it, the page stays still until the finger is raised. Returns a function that removes it.
  */
 export function pressToLift(card, lift) {
   let stopPress = () => {};
+  let releasePage = () => {};
   const onDown = (down) => {
     if (down.pointerType === "mouse") {
       if (down.button === PRIMARY_BUTTON) lift(down);
@@ -119,6 +135,7 @@ export function pressToLift(card, lift) {
     const timer = setTimeout(() => {
       stop();
       globalThis.navigator?.vibrate?.(LIFT_VIBRATION_MS);
+      releasePage = holdPageStill(card);
       lift(down);
     }, LIFT_DELAY_MS);
     card.addEventListener("pointermove", onMove);
@@ -129,6 +146,7 @@ export function pressToLift(card, lift) {
   card.addEventListener("pointerdown", onDown);
   return () => {
     stopPress();
+    releasePage();
     card.removeEventListener("pointerdown", onDown);
   };
 }
@@ -260,29 +278,69 @@ const ORIGIN_OPEN = "ls-origin";
 const ORIGIN_CLOSE = "ls-origin-back";
 const MOUSE = "mouse";
 
+// A slide waits this many frames: none run while a view transition renders the new page, but a CSS transition's clock does (#148).
+const MARKER_SLIDE_FRAMES = 2;
+const pendingSlides = new WeakMap();
+
+const afterFrames = (count, run) => {
+  let frame = 0;
+  const next = (left) => {
+    frame = requestAnimationFrame(() => (left > 1 ? next(left - 1) : run()));
+  };
+  next(count);
+  return () => cancelAnimationFrame(frame);
+};
+
+// Where the option sits in the control's own coordinates. A scaled ancestor (a popover growing in, #145) shrinks the rects,
+// so they are divided by the control's scale; an absolute child of a scrolled tab row is placed in content coordinates (#148).
+const markerBox = (box, current) => {
+  const outer = box.getBoundingClientRect();
+  const rect = current.getBoundingClientRect();
+  const scaleX = box.offsetWidth ? outer.width / box.offsetWidth : 1;
+  const scaleY = box.offsetHeight ? outer.height / box.offsetHeight : 1;
+  const width = rect.width / (scaleX || 1);
+  return {
+    // Absolute positions start inside the control's border.
+    x: (rect.left - outer.left) / (scaleX || 1) - box.clientLeft + box.scrollLeft,
+    y: (rect.top - outer.top) / (scaleY || 1) - box.clientTop + box.scrollTop,
+    width,
+    height: rect.height / (scaleY || 1),
+  };
+};
+
+const setMarker = (marker, { x, y, width, height }) => {
+  marker.style.setProperty("--ls-marker-x", `${x}px`);
+  marker.style.setProperty("--ls-marker-y", `${y}px`);
+  marker.style.setProperty("--ls-marker-w", `${width}px`);
+  marker.style.setProperty("--ls-marker-h", `${height}px`);
+  marker.style.setProperty("--ls-marker-scale", String(width));
+};
+
 /**
  * Places a control's span.ls-marker on its current option: the fill in ls-segmented, the underline in ls-tabs. It slides there over
- * motion-base, except the first time and when `animate` is false (on resize, or when fonts load), when it jumps.
+ * motion-base, except the first time and when `animate` is false (on resize, or when fonts load), when it jumps. A slide starts two
+ * animation frames later, so one asked for during a view transition plays once the new page is drawn. Measures in the control's own
+ * coordinates, so a scaled ancestor and a scrolled tab row don't move it.
  */
 export function placeMarker(marker, current, { animate = true } = {}) {
   const box = marker.parentElement;
   if (!box || !current) return;
-  const outer = box.getBoundingClientRect();
-  const rect = current.getBoundingClientRect();
+  pendingSlides.get(marker)?.();
+  pendingSlides.delete(marker);
   const jump = !animate || !marker.classList.contains(MARKER_PLACED);
-  if (jump) marker.style.transition = "none";
-  // Absolute positions start inside the control's border.
-  marker.style.setProperty("--ls-marker-x", `${rect.left - outer.left - box.clientLeft}px`);
-  marker.style.setProperty("--ls-marker-y", `${rect.top - outer.top - box.clientTop}px`);
-  marker.style.setProperty("--ls-marker-w", `${rect.width}px`);
-  marker.style.setProperty("--ls-marker-h", `${rect.height}px`);
-  marker.style.setProperty("--ls-marker-scale", String(rect.width));
-  marker.classList.add(MARKER_PLACED);
-  if (jump) {
-    // Applies the jump before the transition comes back.
-    void marker.offsetWidth;
-    marker.style.transition = "";
+  if (!jump) {
+    pendingSlides.set(marker, afterFrames(MARKER_SLIDE_FRAMES, () => {
+      pendingSlides.delete(marker);
+      if (current.isConnected !== false) setMarker(marker, markerBox(box, current));
+    }));
+    return;
   }
+  marker.style.transition = "none";
+  setMarker(marker, markerBox(box, current));
+  marker.classList.add(MARKER_PLACED);
+  // Applies the jump before the transition comes back.
+  void marker.offsetWidth;
+  marker.style.transition = "";
 }
 
 /**

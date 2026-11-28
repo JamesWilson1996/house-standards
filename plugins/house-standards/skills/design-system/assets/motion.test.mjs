@@ -244,6 +244,45 @@ test("the function pressToLift returns removes it, including a press in progress
   assert.equal(lifted, 0);
 });
 
+const cancelable = (type) => new Event(type, { cancelable: true });
+
+test("pressToLift holds the page still once a touch has lifted, until the finger is raised (#149)", (t) => {
+  t.mock.timers.enable({ apis: ["setTimeout"] });
+  const handle = new FakeElement();
+  pressToLift(handle, () => {});
+  handle.dispatchEvent(pointer("pointerdown", { pointerType: "touch", clientX: 0, clientY: 0 }));
+  const early = cancelable("touchmove");
+  handle.dispatchEvent(early);
+  assert.equal(early.defaultPrevented, false, "a swipe before the lift scrolls");
+
+  t.mock.timers.tick(LIFT_DELAY_MS);
+  const held = cancelable("touchmove");
+  handle.dispatchEvent(held);
+  assert.equal(held.defaultPrevented, true, "a lifted row drags instead of scrolling");
+
+  handle.dispatchEvent(new Event("touchend"));
+  const after = cancelable("touchmove");
+  handle.dispatchEvent(after);
+  assert.equal(after.defaultPrevented, false);
+});
+
+test("pressToLift never holds the page for a mouse, and its cleanup lets the page go", (t) => {
+  t.mock.timers.enable({ apis: ["setTimeout"] });
+  const handle = new FakeElement();
+  const remove = pressToLift(handle, () => {});
+  handle.dispatchEvent(pointer("pointerdown", { pointerType: "mouse", button: 0 }));
+  const mouse = cancelable("touchmove");
+  handle.dispatchEvent(mouse);
+  assert.equal(mouse.defaultPrevented, false);
+
+  handle.dispatchEvent(pointer("pointerdown", { pointerType: "touch", clientX: 0, clientY: 0 }));
+  t.mock.timers.tick(LIFT_DELAY_MS);
+  remove();
+  const removed = cancelable("touchmove");
+  handle.dispatchEvent(removed);
+  assert.equal(removed.defaultPrevented, false);
+});
+
 const board = () => new FakeElement({ left: 0, top: 100, width: 300, height: 400, scrollWidth: 900 });
 
 test("scrollNearEdge scrolls a board sideways near its left or right edge, faster nearer the edge", () => {
@@ -453,7 +492,7 @@ test("MOTION_WAIT_MS is the motion-wait token, for the router's pending wait (#9
 class FakeNode extends EventTarget {
   constructor({ left = 0, top = 0, width = 100, height = 40 } = {}) {
     super();
-    Object.assign(this, { left, top, width, height, clientLeft: 0, clientTop: 0, parentElement: null, isConnected: true, inside: [] });
+    Object.assign(this, { left, top, width, height, clientLeft: 0, clientTop: 0, scrollLeft: 0, scrollTop: 0, parentElement: null, isConnected: true, inside: [] });
     this.reflows = [];
     const props = {};
     this.style = { transition: "", viewTransitionName: "", props, setProperty: (name, value) => (props[name] = value) };
@@ -469,8 +508,10 @@ class FakeNode extends EventTarget {
     const { left, top, width, height } = this;
     return { left, top, right: left + width, bottom: top + height, width, height };
   }
-  // Reading offsetWidth forces style, so the test records which transition was in force at that moment.
-  get offsetWidth() { this.reflows.push(this.style.transition); return this.width; }
+  // Reading offsetWidth forces style, so the test records which transition was in force at that moment. The layout size ignores
+  // transforms: a test that scales a rect sets layoutWidth and layoutHeight to the unscaled size.
+  get offsetWidth() { this.reflows.push(this.style.transition); return this.layoutWidth ?? this.width; }
+  get offsetHeight() { return this.layoutHeight ?? this.height; }
   contains(node) { return node === this || this.inside.includes(node); }
 }
 
@@ -500,13 +541,85 @@ test("placeMarker jumps on its first placement, so the marker never slides in fr
   assert.equal(marker.style.transition, "");
 });
 
-test("placeMarker slides once placed, and jumps when asked (a resize)", () => {
+test("placeMarker slides once placed, and jumps when asked (a resize)", (t) => {
+  withFrames(t);
   const { marker, options } = control();
   placeMarker(marker, options[0]);
   placeMarker(marker, options[2]);
   assert.deepEqual(marker.reflows, ["none"]);
   placeMarker(marker, options[1], { animate: false });
   assert.deepEqual(marker.reflows, ["none", "none"]);
+});
+
+// Node has no animation frames; each queued frame runs when the test calls the returned function.
+const withFrames = (t) => {
+  const frames = new Map();
+  let id = 0;
+  globalThis.requestAnimationFrame = (fn) => (frames.set(++id, fn), id);
+  globalThis.cancelAnimationFrame = (frame) => frames.delete(frame);
+  t.after(() => {
+    delete globalThis.requestAnimationFrame;
+    delete globalThis.cancelAnimationFrame;
+  });
+  return () => {
+    const due = [...frames.values()];
+    frames.clear();
+    for (const fn of due) fn();
+  };
+};
+
+test("placeMarker starts a slide two frames later, so a view transition's paused rendering doesn't swallow it (#148)", (t) => {
+  const runFrame = withFrames(t);
+  const { marker, options } = control();
+  placeMarker(marker, options[0]);
+  placeMarker(marker, options[2]);
+  assert.equal(marker.style.props["--ls-marker-x"], "2px");
+  runFrame();
+  assert.equal(marker.style.props["--ls-marker-x"], "2px");
+  runFrame();
+  assert.equal(marker.style.props["--ls-marker-x"], "198px");
+  assert.deepEqual(marker.reflows, ["none"], "the slide keeps its transition");
+});
+
+test("placeMarker drops a slide still waiting when a newer placement comes, so the last choice wins", (t) => {
+  const runFrame = withFrames(t);
+  const { marker, options } = control();
+  placeMarker(marker, options[0]);
+  placeMarker(marker, options[2]);
+  placeMarker(marker, options[1]);
+  runFrame();
+  runFrame();
+  assert.equal(marker.style.props["--ls-marker-x"], "100px");
+  placeMarker(marker, options[2]);
+  placeMarker(marker, options[0], { animate: false });
+  runFrame();
+  runFrame();
+  assert.equal(marker.style.props["--ls-marker-x"], "2px", "a jump cancels the slide before it");
+});
+
+test("placeMarker measures in the control's own size while an ancestor is scaled, such as a popover growing in (#145)", () => {
+  const { box, marker, options } = control();
+  // The popover grows from scale 0.96 about the control's left edge: every rect is 4% smaller, the layout isn't.
+  const scale = 0.96;
+  for (const el of [box, ...options]) {
+    el.layoutWidth = el.width;
+    el.left = box.left + (el.left - box.left) * scale;
+    el.top = box.top + (el.top - box.top) * scale;
+    el.width *= scale;
+    el.height *= scale;
+  }
+  box.layoutHeight = 36;
+  placeMarker(marker, options[1]);
+  const px = (name) => Math.round(parseFloat(marker.style.props[name]) * 1000) / 1000;
+  assert.deepEqual([px("--ls-marker-x"), px("--ls-marker-y"), px("--ls-marker-w"), px("--ls-marker-h")], [100, 2, 96, 30]);
+});
+
+test("placeMarker adds a tab row's sideways scroll, since the underline is placed in the row's content (#148)", () => {
+  const { box, marker, options } = control();
+  box.scrollLeft = 60;
+  for (const option of options) option.left -= 60;
+  placeMarker(marker, options[2]);
+  assert.equal(marker.style.props["--ls-marker-x"], "198px");
 });
 
 test("placeMarker does nothing without a current option", () => {

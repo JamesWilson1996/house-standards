@@ -28,8 +28,8 @@ export declare function moveSlot(list: HTMLElement, held: HTMLElement, place: ()
 /** Settles the held item into the slot on release; `drop()` ends the lifted state and puts it in the slot's place. */
 export declare function settle(held: HTMLElement, drop: () => void): Animation | null;
 
-/** Mouse lifts at once; touch lifts after LIFT_DELAY_MS unless the finger moves first. Returns a cleanup function. */
-export declare function pressToLift(card: HTMLElement, lift: (down: PointerEvent) => void): () => void;
+/** For a card or a row's ls-drag-handle. Mouse lifts at once; touch lifts after LIFT_DELAY_MS unless the finger moves first, then holds the page still until the finger is raised. Returns a cleanup function. */
+export declare function pressToLift(el: HTMLElement, lift: (down: PointerEvent) => void): () => void;
 
 /** Space a bar of the app's own covers at the top or bottom of the viewport, in px. */
 export interface EdgeInsets {
@@ -63,7 +63,7 @@ export declare function navigationMotion(from: PagePlace, to: PagePlace): Naviga
 /** How long a toast stays, in ms: the motion-toast token. */
 export declare const TOAST_MS: number;
 
-/** Places a control's span.ls-marker on its current option (ls-segmented, ls-tabs). Slides over motion-base; jumps the first time and when `animate` is false. */
+/** Places a control's span.ls-marker on its current option (ls-segmented, ls-tabs), measured in the control's own coordinates. Slides over motion-base, starting two animation frames later; jumps at once the first time and when `animate` is false. */
 export declare function placeMarker(marker: HTMLElement, current: Element | null, options?: { animate?: boolean }): void;
 
 /** Calls `onTimeout` after TOAST_MS, holding the timer and the countdown line (ls-toast--held) while a mouse is over the toast or focus is inside. Returns a stop function. */
