@@ -49,7 +49,7 @@ The plugin's hooks also use two tasks and one file when a repo has them. Add the
 | Lint and format one file, failing on warnings | `lint:file` | `lint-file` | After every edit, with the file's repo-relative path as its argument |
 | Lint, typecheck and boundary-check every file changed since `main`, committed or not | `check:changed` | `check-changed` | When Claude ends a turn with uncommitted changes, up to 3 retries |
 
-- `lint:file` must accept file types it doesn't lint, e.g. `biome check --write --error-on-warnings --no-errors-on-unmatched` or `ruff check --fix "$1" && ruff format "$1"`.
+- `lint:file` must accept file types it doesn't lint, such as `biome check --write --error-on-warnings --no-errors-on-unmatched` or `ruff check --fix "$1" && ruff format "$1"`.
 - `check:changed` runs no tests. Running the suite on every turn is too slow; CI runs it.
 - **`.gitattributes`** marks every generated file `linguist-generated` (`*.gen.ts linguist-generated`, generated OpenAPI clients and MSW handlers). The hooks refuse edits to those files.
 - In an existing repo, `check:changed` lints changed files strictly while older files stay as they are, so every PR leaves the files it touches clean.

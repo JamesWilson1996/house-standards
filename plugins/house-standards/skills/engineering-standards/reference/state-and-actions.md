@@ -11,7 +11,7 @@ Commands change state. They are explicit intents, not field patches: `POST /orde
 - Every command accepts an `Idempotency-Key` header; the service stores the key with the result for 24 hours and replays the result on retry.
 - Updates to existing aggregates carry the version the client saw (`If-Match: "<version>"`); a mismatch returns `409` and the client refetches. Optimistic locking uses a `version` column.
 - A command that finishes immediately returns `200` with the new resource. Long work returns `202` with a status URL; the UI polls or listens rather than guessing.
-- Responses include `allowedActions` (e.g. `["cancel", "refund"]`) so the UI shows only buttons the backend will accept. The UI never re-derives these from status.
+- Responses include `allowedActions` (such as `["cancel", "refund"]`) so the UI shows only buttons the backend will accept. The UI never re-derives these from status.
 
 ## Queries
 

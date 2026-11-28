@@ -29,6 +29,7 @@ Example markup:
 A labelled text input with optional help or error text. Wrap in `div.ls-field`; children are `label.ls-label`, an `input.ls-input` / `select.ls-select` / `textarea.ls-textarea`, and an optional `p.ls-help`.
 
 - Consumer provides: the label (always visible, including when the field has a placeholder), `id`/`for` wiring, and `aria-describedby` pointing at the help text.
+- Help and error text are sentences and end with a full stop: "Shown to everyone in the workspace.", "Enter a complete email address." (#141). Placeholders and labels have none.
 - Errors: set `data-invalid` on the field and `aria-invalid="true"` on the input; the help line turns `danger-ink`. Error text comes from the backend's validation response (problem+json `errors[]`), mapped by field name — don't duplicate business rules in the client.
 - Inputs are 36px tall to align with buttons. On a phone or touch screen inputs and selects are 44px with 16px text, so iOS doesn't zoom the page when one takes focus.
 - Required and optional (decided 8 November, #52): most fields are needed, so only the optional ones are marked, with `span.ls-label__optional` inside the label: `<label class="ls-label" for="note">Note <span class="ls-label__optional">(optional)</span></label>`. Required fields carry no mark and no asterisk; set `required` on the input so the browser and screen readers know.
@@ -41,7 +42,7 @@ Example markup:
 
 ```html
 <div class="ls-row ls-row--top ls-row--loose">
-<div class="ls-field"><label class="ls-label" for="n">Project name</label><input class="ls-input" id="n" placeholder="e.g. Field notes" aria-describedby="nh"><p class="ls-help" id="nh">Shown to everyone in the workspace.</p></div>
+<div class="ls-field"><label class="ls-label" for="n">Project name</label><input class="ls-input" id="n" placeholder="such as Field notes" aria-describedby="nh"><p class="ls-help" id="nh">Shown to everyone in the workspace.</p></div>
 <div class="ls-field" data-invalid><label class="ls-label" for="e">Email</label><input class="ls-input" id="e" value="sam@" aria-invalid="true" aria-describedby="eh"><p class="ls-help" id="eh">Enter a complete email address.</p></div>
 <div class="ls-field"><label class="ls-label" for="r">Region</label><select class="ls-select" id="r"><option>Europe (London)</option><option>US East</option></select></div>
 <div class="ls-field"><label class="ls-label" for="w">Workspace ID</label><input class="ls-input" id="w" disabled value="ws_0192" aria-describedby="wh"><p class="ls-help" id="wh">Set when the workspace was created.</p></div>
@@ -160,6 +161,7 @@ One way to show a date in every app (#53). The API sends calendar days as plain 
 | How far away a due day is | "today", "tomorrow", "in 3 days", "yesterday", "4 days ago" | `formatDaysAway` |
 | When something happened (last synced, changed by) | "just now", "2 minutes ago", "3 hours ago", "yesterday", then "20 Oct" | `formatAgo` |
 
+- The words are spelled out everywhere, a one-line meta row included: "2 hours ago", "4 days ago", never "2 h ago" or "4d" (#141). A screen reader reads an abbreviation letter by letter, and one formatter keeps every module the same. A meta row that runs out of room drops a part (who, then the badge) before it shortens a time.
 - "Today" is the household's calendar day, worked out from the `Clock` port's instant in the household's time zone (`dayIn`), never `new Date()` in a component. Whether something is overdue comes from the API.
 - Plain dates are formatted in UTC, so the 15th stays the 15th in every zone. Instants are turned into a day in the household's zone first.
 - Times of day are 24-hour ("14:02") in `ls-amount`-style tabular figures. Full dates in prose spell the month: "1 December".
@@ -465,6 +467,7 @@ Where each setting lives:
 | One area's own (Budget's pay day, Meals' week start) | Settings › that area |
 | One record's own (a board's columns, a bill's reminders) | A page one level below the record ("Board settings", `ls-drill`), linked from the record's More menu |
 | This device only (Appearance, folds) | Settings › This device |
+| Notifications (#133) | The device's switch in Settings › This device; each kind's switch in one Notifications card in Settings › Household, listing every area's kinds. See Notifications |
 | A quick setting used while working (the week's start day on the Meals page) | A sheet over the page that changes the same value as the Settings tab; no second copy of the setting |
 
 - An area's More menu has "Budget settings", a link to `/settings/budget`. Following it fades through, as any link to another place does (Navigation motion), and Back fades through to the area again.
@@ -472,7 +475,7 @@ Where each setting lives:
 
 Saving:
 
-- A card of fields has one Save button in its `ls-form__actions` ("Save budget settings"). The toast names what was saved: "Budget settings saved." Unsaved changes follow Unsaved changes in Dialog.
+- A card of fields has one Save button in its `ls-form__actions` ("Save budget settings"). The toast names what was saved: "Budget settings saved". Unsaved changes follow Unsaved changes in Dialog.
 - Switches and `ls-segmented` controls that stand alone in a card save on change, with no button, each change its own command; a toast confirms only when the change isn't visible where it was made. A card mixes neither: a switch in a card with a Save button is a checkbox (Checkbox and Switch).
 - Appearance saves on change, on the device only (see Appearance).
 
@@ -485,6 +488,46 @@ Saving:
 <section class="ls-card" aria-labelledby="pay-title"><h2 class="ls-card__title" id="pay-title">Pay day</h2><form class="ls-form">…<div class="ls-form__actions"><button class="ls-btn ls-btn--primary" type="submit">Save budget settings</button></div></form></section>
 <section class="ls-card" aria-labelledby="import-title"><h2 class="ls-card__title" id="import-title">Import from a spreadsheet</h2><p class="ls-card__meta">Bring in last year's bills from a CSV file.</p><div class="ls-card__foot"><button class="ls-btn" type="button">Import bills</button></div></section>
 </div>
+```
+
+## Notifications
+
+Phone and desktop notifications for things with a time: a bill due, a meal to defrost (#133). The browser's permission prompt can be shown once: after a refusal the page can't ask again, so asking at the wrong moment loses the feature on that phone for good.
+
+Where the switches live:
+
+- **This device**: one `ls-switch` "Notifications on this device" in Settings › This device, since a push subscription belongs to a device and its browser. Turning it on is the tap that asks the browser's permission; turning it off removes the subscription.
+- **What to be told about**: one Notifications card in Settings › Household, an `ls-switch` per kind, grouped under each area's name in the nav's order ("Budget: A bill is due", "Meals: Defrost tonight's meal"). These belong to the member, not the device, so they follow them to every device that is on. Decided once for every app: kinds never sit in each area's own tab, so there is one place to look.
+
+When to ask:
+
+- Only after a tap that asks for it: the device switch, or an offer at the moment the value is clear. Never on first load, at sign-in, or from a timer.
+- The offer is an `ls-card` in place on the page that just showed the value, such as under a bill list after the first bill with a due date is added: "Get a note the morning a bill is due?", with `ls-btn--primary` "Turn on" and `ls-btn--ghost` "Not now". Turn on asks the browser, then turns on the device and that one kind. Not now hides the offer for 30 days on this device (`localStorage`).
+- Where the browser has already refused (`Notification.permission === "denied"`) or can't notify (no Push API, an iPhone browser tab that isn't installed), the offer never shows.
+
+Refused:
+
+- The device switch shows off and disabled with `aria-describedby` on one help line saying how to allow it: "Notifications are blocked for Hearth. Allow them in your phone's settings for this app, then come back." Opening Settings re-reads the permission, so allowing it there turns the switch back on without a reload.
+
+What a notification says:
+
+- One line naming the thing and when: "Council tax is due today", "Defrost the lasagne for tonight". Its title is the app's name. Tapping it opens the page that shows the thing (the bill's dialog URL), focused on it.
+- On the lock screen, where names may be private, the body is a count: "1 bill due today". Use the notification's own privacy setting where the platform has one.
+- A kind sends at the household's local morning (08:00 in its time zone) unless the kind has its own time; the server computes each occurrence in UTC.
+
+```html
+<section class="ls-card" aria-labelledby="notify-offer-title">
+<h2 class="ls-card__title" id="notify-offer-title">Get a note the morning a bill is due?</h2>
+<p class="ls-card__meta">On this device, at 8:00 on the day.</p>
+<div class="ls-card__foot"><button class="ls-btn ls-btn--primary ls-btn--sm" type="button">Turn on</button><button class="ls-btn ls-btn--ghost ls-btn--sm" type="button">Not now</button></div>
+</section>
+```
+
+The refused state in Settings › This device:
+
+```html
+<div class="ls-field"><label class="ls-switch"><input type="checkbox" role="switch" disabled aria-describedby="notify-help"> Notifications on this device</label>
+<p class="ls-help" id="notify-help">Notifications are blocked for Hearth. Allow them in your phone's settings for this app, then come back.</p></div>
 ```
 
 ## Badge
@@ -526,7 +569,7 @@ Confirms that a command worked, with at most one action, usually Undo: "Netflix 
 `div.ls-toasts` is the live region, `role="status"`, rendered once at the app root and empty until a toast arrives. Each toast is `div.ls-toast` holding `p.ls-toast__text` and an optional `button.ls-toast__action`.
 
 - One toast at a time. A new toast replaces the current one at once, without the leaving animation.
-- Text: what changed, past tense, naming the item ("Council tax marked paid", "3 items moved to Bought"). One line where it fits; it wraps on a phone.
+- Text: the item first, then what happened to it in the past tense: "Council tax marked paid", "Milk removed", "#12 deleted", "3 items moved to Bought" (#141). A change by someone else names them first: "Sam added Bread". A toast is a phrase with no full stop. One line where it fits; it wraps on a phone.
 - Action: one verb ("Undo", "View"). Undo sends the inverse command to the backend; the UI never restores state by itself. Never put a destructive action in a toast.
 - Timing: `TOAST_MS` (6 seconds, the `motion-toast` token), held while a mouse is over the toast or focus is inside it, so it can be read and reached, then running on with the time left. Use `toastTimer(toast, dismiss)` from `@jameswilson1996/ui-tokens/motion.js`: it holds the timer and the countdown line together and returns a stop function.
 - Reaching the action (#129): the region sits at the end of `body`, too far to Tab or swipe to in 6 seconds, so the action has a key. `z` runs the current toast's Undo from anywhere on the page, and moves focus to any other action ("View"), which holds the toast (Keyboard). Undo carries `aria-keyshortcuts="z"`, and the toast's text ends with `span.ls-sr-only` " Press Z to undo." (" Press Z to go to View." for another action), so a screen reader hears the way to it when the toast is announced.
@@ -627,7 +670,7 @@ Example markup:
 ```html
 <div class="ls-cards">
 <div class="ls-card"><h3 class="ls-card__title">Quarterly review</h3><p class="ls-card__meta">Updated 2 hours ago · 4 contributors</p><div class="ls-card__foot"><button class="ls-btn ls-btn--sm ls-btn--primary">Open</button><button class="ls-btn ls-btn--sm ls-btn--ghost">Share</button></div></div>
-<div class="ls-card ls-card--raised"><h3 class="ls-card__title">Raised card</h3><p class="ls-card__meta">Use sparingly, e.g. a draggable item or a featured panel.</p><div class="ls-card__foot"><span class="ls-badge ls-badge--success">Active</span></div></div>
+<div class="ls-card ls-card--raised"><h3 class="ls-card__title">Raised card</h3><p class="ls-card__meta">Use sparingly, such as a draggable item or a featured panel.</p><div class="ls-card__foot"><span class="ls-badge ls-badge--success">Active</span></div></div>
 </div>
 ```
 
@@ -695,7 +738,7 @@ Actions (decided 8 November, #23): every row shows its one main action as a visi
 - The list is a size container, so it takes its width from where it sits and never from its rows: in a flex row or grid give it a width (`flex: 1`, a column), or it collapses.
 - Date chip tones match the status: `ls-date--danger` overdue, `--warning` due soon, `--success` paid, neutral otherwise. The tone never stands alone: the row's meta or a badge says "4 days overdue".
 - Details open in an `ls-dialog` with the open state in the URL. The whole row is not a link; only the title opens it, so the row's buttons stay separate targets.
-- Changes from the other person (#109): mark the row they added or changed with `ls-flash` when the live update arrives, and show a toast with no action naming them ("Sam added Bread."); several at once share one toast ("Sam made 3 changes."). Changes you made on another device get no toast.
+- Changes from the other person (#109): mark the row they added or changed with `ls-flash` when the live update arrives, and show a toast with no action naming them ("Sam added Bread"); several at once share one toast ("Sam made 3 changes"). Changes you made on another device get no toast.
 - On a device with hover, a row whose title opens it tints `surface-sunken`. The first and last rows round to the list's corners.
 - Motion (brand book pattern 2): a ticked row gets `ls-list__row--done` at once (title struck through in `ink-muted`), then after 400ms folds away with `ls-list__row--leaving` over `motion-base`. A new row gets `ls-enter`. An amount or count that a command changed rolls with `ls-amount` (see Amounts in Motion utilities), and when the last row goes the empty state that replaces the list is `ls-empty--done`. On the list's first render with data, `staggerIn(list)` fades its first six rows in turn. Reordering uses the drag classes in Motion utilities: on touch the row lifts by its `ls-drag-handle` after a 350ms press, like a board card, so a swipe that starts on the handle still scrolls the list (`pressToLift(handle, lift)`, #149); a mouse drag starts at once. A row that moves after a command slides there (A row that moves, in Motion utilities). A toast with Undo confirms the change.
 - Focus (#128): when the row that holds focus leaves (ticked and folding, removed, or moved by a command), focus moves to the same control on the next row, else the previous row, else the list's heading or its quick add. Call `focusAfterLeaving(row, fallback)` from `motion.js` before the row goes inert or gets `ls-list__row--leaving`; focus on an inert element falls to `body`, where a screen reader loses its place.
@@ -1081,8 +1124,14 @@ States and their copy:
 | Not invited (the API refused the account) | `ls-alert--danger`: "That Google account isn't invited to Hearth." | "Ask someone in your household to invite it, or use another account." | "Use another account" |
 | Signed out on another device | `ls-alert--info`: "You signed out on another device." | "Sign in to carry on." | "Continue with Google" |
 | Session ended, with `returnTo` | `ls-alert--info`: "Your session ended." | "Sign in to go back to Bills." (the `returnTo` page's title) | "Continue with Google" |
+| Sign-in didn't finish (the provider or the way back failed: a state or token check, a timeout) | `ls-alert--danger`: "Sign-in didn't finish." | "Try again. If it happens again, wait a few minutes." | "Continue with Google" |
+| Email not verified (the provider says so) | `ls-alert--danger`: "That Google account's email isn't verified." | "Verify it with Google, then sign in again, or use another account." | "Use another account" |
+| Too many attempts (the sign-in routes' rate limit) | `ls-alert--warning`: "Too many sign-in attempts." | "Try again in 2 minutes." (from the response's `Retry-After`, rounded up to a minute) | "Continue with Google" |
 
 After the user signs out themself, the plain Sign in state shows, with no alert: they know what they did.
+
+- Cancelling at the provider (#134) returns to the state shown before, with no alert: the person chose to stop, so nothing failed. The app tells a cancel (the provider's `error=access_denied`) from a failure and shows Sign-in didn't finish only for a failure.
+- `returnTo` is kept through every state on this page until a sign-in succeeds: a cancel, Sign-in didn't finish, Email not verified, Too many attempts, and Not invited when another account is used. Carry it in the sign-in link's query and in the state sent to the provider.
 
 ```html
 <main class="ls-auth" id="main" tabindex="-1">
@@ -1180,24 +1229,33 @@ Adds items one after another without leaving the keyboard: the shopping list, a 
 - The error (#80): `p.ls-help` straight after `ls-quickadd__row`, before `ls-quickadd__suggestions`, with the problem+json message ("Couldn't add Milk. Try again."). Set `data-invalid` on the form, and `aria-invalid="true"` and `aria-describedby` on the input; the input gets the `danger` border and the help line `danger-ink`, as in Field. Render the help line only while there is an error, and clear all three on the next submit.
 - Each submit is its own command with its own client-made id and `Idempotency-Key`, so items typed quickly arrive as separate items and a retry is safe.
 - The new item appears in the list in place with `ls-enter`. No toast when the new row is on screen; a toast with Undo when it lands somewhere out of view.
+- Announcements (#130): the form ends with `p.ls-sr-only` with `role="status"`, a polite live region that is on the page from the start and empty. After each add succeeds it says "Milk added", without a toast, so a screen reader adding items in a burst hears each one land. A failed add's message goes in it too, as well as in the help line, so it is read when it arrives, even after the person has moved on to the next item. Empty it before each message, so the same words twice ("Milk added", "Milk added") are read twice.
 - Suggestions: at most 8 chips with a 16px Lucide `plus`, from the API (items bought before, most frequent first). Tapping one adds it at once and the chip goes. They wrap onto as many lines as they need; this is not a filter bar.
 - Empty input: Add does nothing and the field keeps focus. Don't disable the button, so it stays findable.
 - 36px controls on desktop, 44px on a phone.
 
 ```ts
-// Clears at once so typing can continue; puts the text back only if the command fails.
-export async function submitQuickAdd(input: HTMLInputElement, add: (name: string) => Promise<void>) {
+// Clears at once so typing can continue; puts the text back only if the command fails. `status` is the form's live region.
+export async function submitQuickAdd(input: HTMLInputElement, status: HTMLElement, add: (name: string) => Promise<void>) {
   const name = input.value.trim();
   if (!name) return;
   input.value = "";
   input.focus();
   try {
     await add(name);
+    announce(status, `${name} added`);
   } catch (error) {
     if (!input.value) input.value = name;
+    announce(status, `Couldn't add ${name}. Try again.`);
     throw error;
   }
 }
+
+// Emptied first and filled on the next frame, so a screen reader reads a repeat of the same words.
+const announce = (status: HTMLElement, text: string) => {
+  status.textContent = "";
+  requestAnimationFrame(() => (status.textContent = text));
+};
 ```
 
 Example markup:
@@ -1206,6 +1264,7 @@ Example markup:
 <form class="ls-quickadd">
 <div class="ls-quickadd__row"><input class="ls-input" aria-label="Add an item" placeholder="Add an item" enterkeyhint="done" autocomplete="off"><button class="ls-btn ls-btn--primary" type="submit">Add</button></div>
 <div class="ls-quickadd__suggestions"><span class="ls-quickadd__label">Bought before</span><button class="ls-chip" type="button"><svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M12 5v14M5 12h14"/></svg>Milk</button><button class="ls-chip" type="button"><svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M12 5v14M5 12h14"/></svg>Bread</button><button class="ls-chip" type="button"><svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M12 5v14M5 12h14"/></svg>Bananas</button><button class="ls-chip" type="button"><svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M12 5v14M5 12h14"/></svg>Washing-up liquid</button></div>
+<p class="ls-sr-only" role="status">Bread added</p>
 </form>
 ```
 
@@ -1215,6 +1274,7 @@ After a failed add:
 <form class="ls-quickadd" data-invalid>
 <div class="ls-quickadd__row"><input class="ls-input" aria-label="Add an item" value="Milk" enterkeyhint="done" autocomplete="off" aria-invalid="true" aria-describedby="add-error"><button class="ls-btn ls-btn--primary" type="submit">Add</button></div>
 <p class="ls-help" id="add-error">Couldn't add Milk. Try again.</p>
+<p class="ls-sr-only" role="status">Couldn't add Milk. Try again.</p>
 </form>
 ```
 
@@ -1304,7 +1364,7 @@ Columns of numbered cards that move between stages: a project's To do, In progre
 - Dragging (brand book Motion pattern 1): cards have no handle. A mouse drag starts at once; on touch the card lifts after a 350ms press, with a 15ms vibration where supported, so a swipe still scrolls (`pressToLift`). The lifted card takes `ls-lifted ls-lifted--tilt`, an `ls-drop-slot` opens where it will land (`moveSlot` in Motion utilities), and the column under the pointer gets `ls-column--drop`. On a phone, dragging onto a tab gives it `ls-tab--drop`; holding there for 500ms switches to that column so the card can be placed in it, and letting go on the tab puts the card at the top of that column.
 - When the tab hold switches columns on a phone, the card's own column stops being current. The bundle keeps a non-current column that holds `ls-lifted` as a zero-height box (`:has(.ls-lifted)`), so the fixed card stays drawn under the finger. Drag code that measures drop targets skips columns whose height is 0.
 - When the columns don't fit, holding a card within 48px of the board's left or right edge scrolls the board that way, faster the nearer the edge; in a column taller than the screen (on a phone, the whole page), the top and bottom edges scroll it up and down the same way. `scrollWhileHeld` does both, as in Motion utilities: pass the board and the page.
-- Without dragging: the card's dialog has Move to, which opens an `ls-dialog--sheet` on a phone listing the columns. This is the keyboard and screen reader route.
+- Without dragging: the card's dialog has Move to, which opens an `ls-dialog--sheet` on a phone. It lists the columns as `ls-check` radios, then a Position `ls-select` for the chosen column: "At the top", "At the bottom", then "After #4 Extractor fan noisy" for each card in it (#131). Moving within the card's own column is the same sheet with its column chosen. This is the keyboard and screen reader route, and the one that works with TalkBack and NVDA's browse mode, which have no arrow keys for the handle.
 - After a move, the API's new order is the truth; a toast with Undo confirms it.
 
 ```ts
@@ -1397,12 +1457,44 @@ Leaving a form with changes that weren't saved asks first (#52), with the same c
 - Ask only when a field differs from what was loaded. A saved or untouched form leaves without asking.
 - In-app navigation, Back and closing the form's dialog go through TanStack Router's `useBlocker` with `shouldBlockFn` reading the form's `isDirty`, so the app's own dialog asks. Closing the tab or reloading uses `beforeunload`, where the browser shows its own wording.
 - A dialog that holds a form asks before it closes on Escape or the backdrop: handle `cancel` and call `preventDefault()` while the form is dirty, then show the confirm.
+- When the session ends (#135), what was typed is kept. The app's navigation to sign-in skips the blocker, since asking "Leave without saving?" when the person chose nothing is wrong. Before it navigates, the open form's values go into `sessionStorage` for this tab, keyed by the page's path and the form's name, with an expiry of 30 minutes. After signing in, the `returnTo` page reopens the form (its dialog param is part of `returnTo`), restores the values, removes the entry, and shows `ls-alert--info` at the top of the form: "Your session ended. We kept what you typed." A command that failed because the session ended is never sent again by itself: the person saves when they are ready. An expired entry is dropped unread.
 
 ```tsx
 const form = useForm({ /* … */ });
 const isDirty = form.useStore((s) => s.isDirty && !s.isSubmitted);
 const blocker = useBlocker({ shouldBlockFn: () => isDirty, enableBeforeUnload: () => isDirty, withResolver: true });
 // blocker.status === "blocked" opens the confirm; Discard changes calls blocker.proceed(), Keep editing blocker.reset().
+```
+
+Keeping a draft through a sign-in round trip (#135):
+
+```ts
+const DRAFT_PREFIX = "ls-draft:";
+const DRAFT_TTL_MS = 30 * 60 * 1000;
+const draftKey = (path: string, form: string) => `${DRAFT_PREFIX}${path}#${form}`;
+
+// Called by the session-ended handler before it navigates to sign-in, which bypasses the blocker.
+export function keepDraft(path: string, form: string, values: unknown, now: number) {
+  try {
+    sessionStorage.setItem(draftKey(path, form), JSON.stringify({ values, expires: now + DRAFT_TTL_MS }));
+  } catch {
+    // Storage blocked or full: the draft is lost, as before.
+  }
+}
+
+// Called once when the form mounts; returns the kept values and forgets them.
+export function takeDraft<T>(path: string, form: string, now: number): T | null {
+  try {
+    const key = draftKey(path, form);
+    const raw = sessionStorage.getItem(key);
+    sessionStorage.removeItem(key);
+    if (!raw) return null;
+    const { values, expires } = JSON.parse(raw);
+    return expires > now ? (values as T) : null;
+  } catch {
+    return null;
+  }
+}
 ```
 
 Example markup:
@@ -1686,7 +1778,8 @@ A page or section whose query failed shows an `ls-empty` in place of the content
 When the API names a field, the error goes on that field (see Field). Otherwise:
 
 - From a form or dialog: an `ls-alert ls-alert--danger` (`role="alert"`) at the top of the form, above the fields, keeping what was typed: "**That didn't save.** The budget service didn't answer. Try again in a minute." Focus moves to the alert, and it clears on the next submit.
-- From a one-tap action (Mark paid, a tick, a drag): an `ls-toast` in place of the success toast, with Try again as its action: "Couldn't mark Council tax paid · Try again". The row goes back to how it was before the tap and is marked with `ls-flash--failed` (danger-soft that fades over `motion-flash`), so you can see which row went back (#109). Remove the class, read `offsetWidth` and add it again to mark it again.
+- From a one-tap action (Mark paid, a tick, a drag): an `ls-toast` in place of the success toast, with Try again as its action: "Couldn't mark Council tax paid · Try again".
+- Wording (#141): the lead says what didn't happen. A form's alert leads with "That didn't save." in bold; a one-tap action's toast is "Couldn't" with the action and the item ("Couldn't mark Council tax paid", "Couldn't move Milk"), and nothing after it, since a toast is one line with Try again. In the alert, the problem's `detail` follows the lead as its own sentence with a full stop, or its `title` when it has no `detail`. Never show a status code, an HTTP reason ("Bad Request") or an exception's text: when the problem has neither, or nothing came back (offline, a timeout), the app's own line follows: "The budget service didn't answer. Try again in a minute." The row goes back to how it was before the tap and is marked with `ls-flash--failed` (danger-soft that fades over `motion-flash`), so you can see which row went back (#109). Remove the class, read `offsetWidth` and add it again to mark it again.
 
 ```html
 <div class="ls-alert ls-alert--danger" role="alert"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="12" cy="12" r="9"/><path d="m9 9 6 6M15 9l-6 6"/></svg><div><strong>That didn't save.</strong> The budget service didn't answer. Try again in a minute.</div></div>
@@ -1837,6 +1930,7 @@ Classes for the patterns in the brand book's Motion section. Their durations com
 - `ls-enter`: a new row or item fades in at its place over `motion-base`.
 - `ls-leave`: the same item leaving. It fades and drops 8px over `motion-quick` with `ease-exit` and stops taking taps at once; remove it after `afterLeaving`. For an inline alert, a removed chip or a section that goes away. A ticked list row folds with `ls-list__row--leaving` instead, and a toast uses `ls-toast--leaving`.
 - `ls-flash`: the row a link pointed at, marked in `accent-soft` and faded back over `motion-flash` (1.2s). Scroll it into view first (`scrollIntoView({ block: "center", behavior })`, with `behavior: "auto"` under reduced motion). To flash it again, remove the class, read `offsetWidth`, and add it back.
+- Moving by tap (#131): every list with a drag handle also has Move up, Move down, Move to top and Move to bottom in the row's More menu (or its dialog, for a row whose title opens one). TalkBack has no arrow keys and NVDA's browse mode keeps them, so this is their route. Show only the moves that change something: the first row has no Move up or Move to top. Each is the same command as a drag. Afterwards focus stays on the row's More button in its new place, and the toast says where it went, with Undo: "Milk moved to 2 of 8". The handle's arrow keys stay for keyboard users.
 - `ls-drag-handle`: the grip a row is dragged by. On touch a swipe that starts on it scrolls the page, and a 350ms press lifts the row: attach `pressToLift(handle, lift)` (#149). A mouse drag starts at once. Give it an `aria-label` ("Move Milk") and handle Arrow Up and Arrow Down on it.
 - `ls-lifted`: the item being dragged. Add it on pick-up after setting `left`, `top` and `width` from the item's rect; the item becomes `position: fixed` above the page. Move it by setting `translate`, never `top`, so it follows the pointer without layout work. Add `ls-lifted--tilt` for board cards.
 - `ls-drop-slot`: the dashed placeholder where the item will land. Insert it in the item's place on pick-up, with the item's height, and move it as the pointer moves.

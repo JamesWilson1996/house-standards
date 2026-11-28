@@ -32,7 +32,7 @@ A new service or app, or a PR to one, is ready when every applicable item holds.
 ## Open decisions (record outcomes here when made)
 
 - Backend language: TypeScript on Node (shared types with the frontend) or another runtime per team
-- Message broker: RabbitMQ, NATS JetStream, or Postgres-only queues (e.g. pgmq) for smaller apps
+- Message broker: RabbitMQ, NATS JetStream, or Postgres-only queues (such as pgmq) for smaller apps
 - Database topology: database per service on separate clusters, or schemas on a shared cluster for small apps
 - TanStack Start (SSR) versus Router SPA as the default for internal tools
 - Identity provider

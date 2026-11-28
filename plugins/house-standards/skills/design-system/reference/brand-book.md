@@ -4,8 +4,8 @@ Lilac & Sage is the shared look for every app we build: calm pastel lilac and sa
 
 - Load `fonts.css`, then `tokens.css` (generated from `tokens.json`), then `bundle.css`, once, at the app root. Preload the Figtree file (`fonts/figtree-latin.woff2`) so the first text draws in it. Set `data-theme="light"` or `data-theme="dark"` on `<html>`; follow the OS with `matchMedia('(prefers-color-scheme: dark)')` unless the user has picked a theme on that device with the Appearance setting (Match device, Light, Dark; see `components.md`). Set the attribute in an inline script in `<head>` before first paint so dark-mode users never see a light flash.
 - Components reference **semantic tokens only** (`bg`, `surface`, `ink`, `accent`, `sage`, `success-ink`…). The `lilac-*`, `sage-*` and `mist-*` scales are primitives: use them only to define new semantic tokens here, never in app code.
-- Publish both files as an internal package (e.g. `@jameswilson1996/ui-tokens`) so every app pins a version; changes land here first, then apps bump.
-- Tailwind (optional): map semantic tokens in `@theme`, e.g. `--color-accent: var(--accent); --color-ink: var(--ink);`, so `bg-accent text-on-accent` stays theme-aware. Never use Tailwind's default palette.
+- Publish both files as an internal package (such as `@jameswilson1996/ui-tokens`) so every app pins a version; changes land here first, then apps bump.
+- Tailwind (optional): map semantic tokens in `@theme`, such as `--color-accent: var(--accent); --color-ink: var(--ink);`, so `bg-accent text-on-accent` stays theme-aware. Never use Tailwind's default palette.
 
 ## Colour
 
@@ -74,6 +74,10 @@ Motion shows what you are holding, what you pressed, what changed, what arrived,
 - No emoji in UI, no exclamation marks, no ALL CAPS.
 - State facts. Empty states (`ls-empty`), tooltips and onboarding say what something is or does: "Projects you create appear here." Skip contrast framing ("Not just a list, a workspace"), marketing adjectives (seamless, powerful, effortless) and rhetorical questions.
 - Use real numbers and names: "3 of 10 seats used", "Last synced 2 minutes ago".
+- Delete when the thing is gone; Remove when it leaves a list but still exists elsewhere (#141). A card, a project, a bill and a field are deleted; a step from a card, a person from a household and an item from the shopping list are removed. Buttons and toasts use the same word: "Delete card", "#12 deleted".
+- "such as", never "e.g." or "i.e.", in help text, placeholders and docs: "such as Field notes".
+- Toasts put the item first, then the past-tense verb, with no full stop: "Council tax marked paid", "Milk removed". Help and error lines are sentences with a full stop.
+- A failed command says what didn't happen: "Couldn't mark Council tax paid" in a toast, "That didn't save." leading a form's alert. Never a status code or an HTTP reason (`components.md`, A command failed).
 
 ## Iconography
 

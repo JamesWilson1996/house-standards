@@ -15,11 +15,11 @@ Each service gets its own database (or its own schema and role on a shared clust
 | Deletes | Hard delete by default; soft delete (`deleted_at`) only where audit or undo is a requirement, with partial indexes `WHERE deleted_at IS NULL` |
 | Multi-tenancy | `tenant_id uuid not null` on every tenant-owned table, leading every index, enforced with row-level security policies |
 | Standard tables | `outbox`, `inbox` and `idempotency_keys` in every service that publishes, consumes or accepts commands |
-| Access | Repositories in the Postgres adapter only, using a query builder or SQL with typed results (e.g. Kysely, jOOQ, sqlc). No ORM entities leak into the domain |
+| Access | Repositories in the Postgres adapter only, using a query builder or SQL with typed results (such as Kysely, jOOQ, sqlc). No ORM entities leak into the domain |
 
 ## Migrations
 
-- Plain, forward-only SQL files in `migrations/`, numbered and run by one tool across all services (e.g. dbmate or Flyway) before the service starts.
+- Plain, forward-only SQL files in `migrations/`, numbered and run by one tool across all services (such as dbmate or Flyway) before the service starts.
 - Zero-downtime by default: expand, migrate data, then contract in a later release. Create indexes `CONCURRENTLY`; add columns nullable or with a default.
 - Review the query plan impact of every migration touching tables over 1 million rows.
 

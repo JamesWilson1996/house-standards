@@ -10,8 +10,8 @@ TanStack fits the backend-owned model: Query treats the server as the source of 
 | URL state | TanStack Router search params, validated with Zod | Filters, sort and tabs live in the URL. Long lists load more with `useInfiniteQuery`, so their cursors stay in the query cache (design system, Long lists) |
 | Forms | TanStack Form with Zod | Client validation for shape only; business rules come back from the API as problem+json and map onto fields |
 | Tables | TanStack Table, headless, `manualPagination` and `manualSorting` | The server sorts, filters and pages |
-| API client | Generated from each service's OpenAPI (e.g. orval or openapi-ts) into query and mutation hooks | No hand-written fetch calls |
-| Local UI state | React state, or a tiny store (e.g. TanStack Store) | Only for things the server never needs: open panels, draft text, theme choice |
+| API client | Generated from each service's OpenAPI (such as orval or openapi-ts) into query and mutation hooks | No hand-written fetch calls |
+| Local UI state | React state, or a tiny store (such as TanStack Store) | Only for things the server never needs: open panels, draft text, theme choice. One exception: when the session ends, the open form's values go to `sessionStorage` for the sign-in round trip and come back once (Lilac & Sage, Unsaved changes, #135) |
 | Styling | `@jameswilson1996/ui-tokens` (`tokens.css` + `bundle.css`), optionally Tailwind mapped to the tokens | No raw hex values, no other component kits |
 | Icons | Lucide | As set out in the design system |
 
