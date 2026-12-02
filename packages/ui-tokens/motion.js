@@ -154,24 +154,31 @@ export function pressToLift(card, lift) {
 
 const isPage = (scroller) => scroller === document.scrollingElement || scroller === document.documentElement;
 
-// A bar this close to the top of the screen is stuck there.
+// A bar this close to its sticky top is stuck there.
 const STUCK_TOLERANCE_PX = 1;
-// Bars that stay on screen over the page: the fixed tab bar along the bottom, and the page header's tab row
-// (a board's column tabs on a phone), which sticks to the top once scrolled to it.
+// Bars that stay on screen over the page: the fixed tab bar along the bottom, and at the top a page's ls-topbar and
+// the page header's tab row (a board's column tabs on a phone), which sticks at 0 or under the top bar (#152).
 const BOTTOM_BAR = ".ls-tabbar";
-const TOP_BAR = ".ls-page-header__tabs";
+const TOP_BARS = [".ls-topbar", ".ls-page-header__tabs"];
 
-// The part of the viewport the content shows in: below a stuck tab row and above the tab bar, and inside any insets
-// the app passes for bars of its own. Hidden bars measure 0px tall and are skipped.
+// Stuck when sticky and sitting at its own sticky top, so a tab row held under a 44px top bar counts as well.
+const isStuck = (el, rect) => {
+  const style = getComputedStyle(el);
+  return style.position === "sticky" && Math.abs(rect.top - (parseFloat(style.top) || 0)) <= STUCK_TOLERANCE_PX;
+};
+
+// The part of the viewport the content shows in: below the stuck top bars and above the tab bar, and inside any
+// insets the app passes for bars of its own. Hidden bars measure 0px tall and are skipped.
 const contentView = (insets = {}) => {
   let top = insets.top ?? 0;
   let bottom = innerHeight - (insets.bottom ?? 0);
   const bar = document.querySelector?.(BOTTOM_BAR)?.getBoundingClientRect();
   if (bar?.height && bar.top < bottom) bottom = bar.top;
-  for (const row of document.querySelectorAll?.(TOP_BAR) ?? []) {
-    const rect = row.getBoundingClientRect();
-    const stuck = rect.height && Math.abs(rect.top) <= STUCK_TOLERANCE_PX && getComputedStyle(row).position === "sticky";
-    if (stuck && rect.bottom > top) top = rect.bottom;
+  for (const selector of TOP_BARS) {
+    for (const row of document.querySelectorAll?.(selector) ?? []) {
+      const rect = row.getBoundingClientRect();
+      if (rect.height && rect.bottom > top && isStuck(row, rect)) top = rect.bottom;
+    }
   }
   return { left: 0, top, right: innerWidth, bottom };
 };
@@ -888,6 +895,44 @@ export function swipeToStep(panel, { canStep, step }) {
   for (const [type, listener] of Object.entries(listeners)) panel.addEventListener(type, listener);
   return () => {
     for (const [type, listener] of Object.entries(listeners)) panel.removeEventListener(type, listener);
+  };
+}
+
+// ---------- The floating primary steps aside (#156) ----------
+
+const PRIMARY_AWAY = "ls-page-header__primary--away";
+/** Scrolls shorter than this neither hide nor show the floating primary, so a finger resting on the glass doesn't flicker it. */
+export const STEP_ASIDE_JITTER_PX = 8;
+// Within this of the bottom counts as the end of the page, where the shell's bottom padding already clears the button.
+const PAGE_END_PX = 1;
+
+/**
+ * Moves a phone's floating primary (ls-page-header__primary) down out of the way while the page scrolls down, so it never sits on a
+ * row's own action, and brings it back on any scroll up, at the end of the page and whenever it has focus. The bundle does the move
+ * (ls-page-header__primary--away) and fades instead under reduced motion. Returns a cleanup that leaves the button shown.
+ */
+export function stepAside(button) {
+  const scroller = document.scrollingElement ?? document.documentElement;
+  let last = scroller.scrollTop;
+  const show = () => button.classList.remove(PRIMARY_AWAY);
+  const onScroll = () => {
+    const now = scroller.scrollTop;
+    const atEnd = scroller.scrollHeight - innerHeight - now <= PAGE_END_PX;
+    if (atEnd || button.contains(document.activeElement)) {
+      last = now;
+      show();
+      return;
+    }
+    if (Math.abs(now - last) < STEP_ASIDE_JITTER_PX) return;
+    button.classList.toggle(PRIMARY_AWAY, now > last);
+    last = now;
+  };
+  document.addEventListener("scroll", onScroll, { passive: true });
+  button.addEventListener("focus", show);
+  return () => {
+    document.removeEventListener("scroll", onScroll);
+    button.removeEventListener("focus", show);
+    show();
   };
 }
 

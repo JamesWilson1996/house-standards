@@ -90,3 +90,67 @@ test("tokens.css raises the colours and widens the focus ring under prefers-cont
   assert.match(css, /@media \(prefers-contrast: more\) and \(prefers-color-scheme: dark\) \{\s*:root:not\(\[data-theme\]\) \{[^}]*--ink-muted: var\(--mist-300\);/);
   assert.doesNotMatch(read("bundle.css"), /2px solid var\(--focus-ring\)/, "every ring reads --focus-ring-width");
 });
+
+// The rules below are pinned as exact text: a rename or a dropped rule fails here before an app finds it.
+const bundleHas = (...rules) => {
+  const bundle = read("bundle.css");
+  for (const rule of rules) assert.ok(bundle.includes(rule), rule);
+  return bundle;
+};
+const inside = (bundle, query, rule) => {
+  const at = bundle.indexOf(rule);
+  assert.ok(at > 0, rule);
+  assert.ok(bundle.lastIndexOf(query, at) > 0, `${rule} sits in ${query}`);
+};
+
+test("a pressed toggle button looks chosen like a chip, and keeps a system colour in forced colours (#153)", () => {
+  const bundle = bundleHas(
+    '.ls-btn[aria-pressed="true"] { background: var(--accent-soft); color: var(--on-accent-soft); border-color: var(--accent-soft); }',
+    '.ls-btn[aria-pressed="true"]:not(:disabled, [aria-disabled="true"]):active',
+  );
+  inside(bundle, "@media (forced-colors: active)", '.ls-chip:is([aria-pressed="true"], .ls-chip--active), .ls-btn[aria-pressed="true"],');
+});
+
+test("toasts stand above the selection bar, on a phone and on wider screens (#154)", () => {
+  bundleHas(
+    ":root:has(.ls-selectbar) .ls-toasts { bottom: calc(var(--space-5) + env(safe-area-inset-bottom) + var(--toast-min-height) + var(--space-2)); }",
+    "bottom: calc(var(--tabbar-height) + env(safe-area-inset-bottom) + var(--space-2) + var(--ls-above-tabbar, 0px) + var(--toast-min-height) + var(--space-2)); }",
+  );
+});
+
+test("only an empty state's own icon is sized, so an icon inside its button keeps the button's size", () => {
+  const bundle = bundleHas(".ls-empty > svg { width: 32px; height: 32px; color: var(--ink-muted); }");
+  assert.ok(!bundle.includes(".ls-empty svg {"));
+});
+
+test("on a phone the floating primary is round when it has an icon, steps aside and lifts above a docked quick add (#156)", () => {
+  const bundle = bundleHas(
+    ":root:has(.ls-tabbar) .ls-page-header__primary:has(> svg) { width: var(--fab-height); padding: 0; gap: 0; border-radius: 50%; font-size: 0; }",
+    ":root:has(.ls-tabbar) .ls-page-header__primary.ls-page-header__primary--away { translate: 0 calc(",
+    ":root:has(.ls-tabbar):has(.ls-empty--start) .ls-page-header__primary { display: none; }",
+    ":root:has(.ls-tabbar):has(.ls-quickadd--dock) { --ls-above-tabbar: var(--dock-height);",
+    ":root:has(.ls-tabbar) .ls-quickadd--dock { position: fixed;",
+  );
+  inside(bundle, "@media (max-width: 640px) and (prefers-reduced-motion: reduce)", ".ls-page-header__primary.ls-page-header__primary--away { translate: none; }");
+  const sizes = Object.fromEntries(JSON.parse(read("tokens.json")).size.tokens.map((t) => [t.name, t.value]));
+  assert.equal(sizes["fab-height"], "56px");
+  assert.equal(sizes["dock-height"], "60px");
+});
+
+test("the filter bar's search carries its icon and takes a line of its own on a phone (#155)", () => {
+  const bundle = bundleHas(".ls-filterbar__find > svg { position: absolute;");
+  inside(bundle, "@media (max-width: 640px)", ".ls-filterbar__find { flex-basis: 100%; }");
+});
+
+test("the week groups a slot with its action and folds empty past days below 1100px (#158)", () => {
+  const bundle = bundleHas(".ls-week__slot-group { display: flex;", ".ls-week__fold { display: none; }");
+  inside(bundle, "@media (max-width: 1099px)", '.ls-week:has(.ls-week__fold-toggle[aria-expanded="false"]) .ls-week__day--folded { display: none; }');
+});
+
+test("a top bar that names its parent replaces the header's area link, and an empty list lead keeps its width (#157)", () => {
+  bundleHas(
+    ".ls-topbar__parent { min-width: 0; overflow: hidden; text-overflow: ellipsis;",
+    ".ls-main:has(> .ls-topbar .ls-topbar__parent) a.ls-page-header__area { display: none; }",
+    ".ls-list__lead--empty { width: 44px; }",
+  );
+});
