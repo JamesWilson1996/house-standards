@@ -168,6 +168,12 @@ export declare function swipeToStep(
   options: { canStep(direction: StepDirection): boolean; step(direction: StepDirection): void | Promise<void> },
 ): () => void;
 
+/** Scrolls shorter than this neither hide nor show the floating primary. */
+export declare const STEP_ASIDE_JITTER_PX: 8;
+
+/** Moves a phone's floating primary out of the way while the page scrolls down and back on the way up, at the end and on focus. Returns a cleanup. */
+export declare function stepAside(button: HTMLElement): () => void;
+
 /** Where a list page shows the open record beside the list (ls-split) rather than in a dialog (#122). */
 export declare const SPLIT_QUERY: "(min-width: 1200px)";
 

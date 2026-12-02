@@ -34,6 +34,9 @@ code, kbd { font-family: var(--font-mono); font-size: 0.8125rem; background: var
 .ls-btn--ghost { background: transparent; border-color: transparent; color: var(--ink); }
 @media (hover: hover) { .ls-btn--ghost:hover { background: var(--accent-soft); color: var(--on-accent-soft); } }
 .ls-btn--danger { background: var(--danger); color: var(--on-danger); border-color: var(--danger); }
+/* A toggle button that is on (Select while selecting, #153) looks like a pressed chip. */
+.ls-btn[aria-pressed="true"] { background: var(--accent-soft); color: var(--on-accent-soft); border-color: var(--accent-soft); }
+@media (hover: hover) { .ls-btn[aria-pressed="true"]:hover { background: var(--accent-soft); border-color: var(--accent); } }
 .ls-btn--sm { height: 28px; padding: 0 var(--space-3); }
 /* Each variant has its own disabled pair; opacity over a dark-theme fill reads as a muddy block. */
 .ls-btn:is(:disabled, [aria-disabled="true"]) { cursor: not-allowed; background: var(--disabled-fill); color: var(--on-disabled); border-color: var(--disabled-line); }
@@ -301,6 +304,8 @@ code, kbd { font-family: var(--font-mono); font-size: 0.8125rem; background: var
 .ls-media--failed .ls-media__failed { display: flex; }
 /* Radius follows where it sits: a row's lead is a 44px square with only the icon when it fails, and a card's cover runs to its edges. */
 .ls-list__lead > .ls-media { width: 44px; aspect-ratio: 1; border-radius: var(--radius-sm); }
+/* A row with no photo beside rows that have one (#157): an empty lead as wide as their photo, so the titles line up. */
+.ls-list__lead--empty { width: 44px; }
 .ls-list__lead > .ls-media .ls-media__failed > span { display: none; }
 .ls-card > .ls-media:first-child { margin: calc(var(--space-4) * -1) calc(var(--space-4) * -1) var(--space-4); border-radius: calc(var(--radius-lg) - 1px) calc(var(--radius-lg) - 1px) 0 0; }
 
@@ -377,7 +382,7 @@ code, kbd { font-family: var(--font-mono); font-size: 0.8125rem; background: var
 .ls-selectbar--leaving { animation: ls-leave var(--motion-quick) var(--ease-exit) forwards; }
 .ls-main:has(.ls-selectbar) { padding-bottom: calc(var(--toast-min-height) + var(--space-5)); }
 @media (max-width: 640px) {
-  :root:has(.ls-tabbar) .ls-selectbar { bottom: calc(var(--tabbar-height) + env(safe-area-inset-bottom) + var(--space-2)); }
+  :root:has(.ls-tabbar) .ls-selectbar { bottom: calc(var(--tabbar-height) + env(safe-area-inset-bottom) + var(--space-2) + var(--ls-above-tabbar, 0px)); }
   :root:has(.ls-selectbar) .ls-page-header__primary { display: none; }
 }
 
@@ -542,6 +547,8 @@ html[data-launch="again"] .ls-launch__mark path { animation: none; }
 .ls-page-header__area { align-self: flex-start; display: inline-flex; align-items: center; gap: var(--space-1); margin: 0; font: 500 0.8125rem/1.125rem var(--font-sans); color: var(--ink-muted); text-decoration: none; }
 @media (hover: hover) { a.ls-page-header__area:hover { color: var(--ink); text-decoration: underline; } }
 .ls-page-header__area svg { width: 16px; height: 16px; }
+/* A record's photo sits between its name and the state line (#157), as wide as the heading and held to a readable width on desktop. */
+.ls-page-header__heading > .ls-media { margin: var(--space-2) 0 var(--space-1); max-width: 40rem; }
 .ls-page-header__title { margin: 0; font: 700 1.875rem/2.25rem var(--font-sans); color: var(--ink); overflow-wrap: anywhere; }
 .ls-page-header__state { margin: 0; font: 400 0.9375rem/1.375rem var(--font-sans); color: var(--ink-muted); }
 .ls-page-header__state strong { font-weight: 600; color: var(--ink); }
@@ -562,9 +569,34 @@ html[data-launch="again"] .ls-launch__mark path { animation: none; }
   .ls-page-header__tabs { position: sticky; top: 0; z-index: 10; margin-bottom: var(--space-4); background: var(--bg); }
   .ls-page-header__tabs .ls-tab { flex: none; min-height: 44px; }
   /* With a tab bar, the primary action floats above it in thumb reach, and moves up while a toast shows. */
-  :root:has(.ls-tabbar) .ls-page-header__primary { position: fixed; z-index: 20; right: var(--space-4); bottom: calc(var(--tabbar-height) + env(safe-area-inset-bottom) + var(--space-4));
-    height: var(--fab-height); padding: 0 var(--space-5); border-radius: var(--radius-pill); box-shadow: var(--shadow-md); transition: translate var(--motion-base) var(--ease-enter); }
+  :root:has(.ls-tabbar) .ls-page-header__primary { position: fixed; z-index: 20; right: var(--space-4);
+    bottom: calc(var(--tabbar-height) + env(safe-area-inset-bottom) + var(--space-4) + var(--ls-above-tabbar, 0px));
+    height: var(--fab-height); padding: 0 var(--space-5); border-radius: var(--radius-pill); box-shadow: var(--shadow-md);
+    transition: translate var(--motion-base) var(--ease-enter), opacity var(--motion-base) ease; }
+  /* With its icon it is a round button, so it covers as little of the rows as it can (#156). Its words stay its name for screen readers. */
+  :root:has(.ls-tabbar) .ls-page-header__primary:has(> svg) { width: var(--fab-height); padding: 0; gap: 0; border-radius: 50%; font-size: 0; }
+  :root:has(.ls-tabbar) .ls-page-header__primary:has(> svg) > svg { width: 24px; height: 24px; }
   :root:has(.ls-tabbar):has(.ls-toast) .ls-page-header__primary { translate: 0 calc(-1 * (var(--toast-min-height) + var(--space-2))); }
+  /* stepAside() in motion.js marks it while the page scrolls down; it drops behind the tab bar and comes back on the way up. */
+  :root:has(.ls-tabbar) .ls-page-header__primary.ls-page-header__primary--away { translate: 0 calc(var(--fab-height) + var(--space-4) + var(--tabbar-height));
+    opacity: 0; pointer-events: none; }
+  /* An empty state that offers the same command (ls-empty--start) is the one way to start, so the button doesn't show twice. */
+  :root:has(.ls-tabbar):has(.ls-empty--start) .ls-page-header__primary { display: none; }
+  /* A docked quick add (ls-quickadd--dock) sits on the tab bar, in thumb reach. Toasts, the selection bar and the primary sit above it. */
+  :root:has(.ls-tabbar):has(.ls-quickadd--dock) { --ls-above-tabbar: var(--dock-height);
+    --ls-shell-bottom: calc(var(--tabbar-height) + env(safe-area-inset-bottom) + var(--dock-height)); }
+  :root:has(.ls-tabbar):has(.ls-quickadd--dock):has(.ls-page-header__primary) {
+    --ls-shell-bottom: calc(var(--tabbar-height) + env(safe-area-inset-bottom) + var(--dock-height) + var(--space-4) + var(--fab-height)); }
+  :root:has(.ls-tabbar) .ls-quickadd--dock { position: fixed; z-index: 19; left: 0; right: 0; bottom: calc(var(--tabbar-height) + env(safe-area-inset-bottom));
+    justify-content: center; min-height: var(--dock-height); padding: var(--space-2) var(--page-gutter); background: var(--surface); border-top: 1px solid var(--line); }
+  /* Suggestions take room only while the field is in use, above it, so the dock keeps its height. */
+  :root:has(.ls-tabbar) .ls-quickadd--dock:not(:focus-within) .ls-quickadd__suggestions { display: none; }
+  :root:has(.ls-tabbar) .ls-quickadd--dock .ls-quickadd__suggestions { order: -1; }
+}
+@media (max-width: 640px) and (prefers-reduced-motion: reduce) {
+  /* It fades where it stands instead of sliding, over motion-fade, which reduced motion keeps. */
+  :root:has(.ls-tabbar) .ls-page-header__primary { transition: opacity var(--motion-fade) ease; }
+  :root:has(.ls-tabbar) .ls-page-header__primary.ls-page-header__primary--away { translate: none; }
 }
 
 /* ---------- Split (the list and the open record side by side on a wide screen, #122) ---------- */
@@ -600,6 +632,14 @@ html[data-launch="again"] .ls-launch__mark path { animation: none; }
     opacity: 0; translate: 0 8px; transition: opacity var(--motion-quick) ease, translate var(--motion-quick) var(--ease-enter); }
   .ls-topbar--titled { box-shadow: 0 1px 0 var(--line); }
   .ls-topbar--titled .ls-topbar__title { opacity: 1; translate: none; }
+  /* Back names the parent ("‹ Projects"), so the header's own area link would say the same thing again and steps aside. The parent's
+     name gets its full width up to 40% of the screen, ahead of the compact title, and a longer one ends in an ellipsis. */
+  .ls-topbar:has(.ls-topbar__parent) { grid-template-columns: minmax(44px, max-content) minmax(0, 1fr) 44px; column-gap: var(--space-2); }
+  .ls-topbar__back:has(.ls-topbar__parent) { display: inline-flex; align-items: center; justify-self: start; gap: 2px; width: auto; max-width: 40vw; min-width: 0;
+    padding-right: var(--space-2); text-decoration: none; }
+  .ls-topbar__back svg { flex: none; }
+  .ls-topbar__parent { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font: 500 0.9375rem/1.375rem var(--font-sans); }
+  .ls-main:has(> .ls-topbar .ls-topbar__parent) a.ls-page-header__area { display: none; }
   .ls-main:has(> .ls-topbar) .ls-page-header__tabs { top: 44px; }
   /* What sticks at the top of a phone page, so an agenda's day headings stick below it. */
   .ls-main:has(> .ls-topbar) { --ls-stuck-top: 44px; }
@@ -628,6 +668,10 @@ html[data-launch="again"] .ls-launch__mark path { animation: none; }
 .ls-filterbar__filter { flex: none; }
 .ls-filterbar__search { width: 200px; height: 32px; padding: 0 var(--space-3); border-radius: var(--radius-pill); font-size: 0.8125rem; }
 .ls-filterbar__count { flex: none; margin: 0 0 0 auto; font: 400 0.8125rem/1.125rem var(--font-sans); font-variant-numeric: tabular-nums; color: var(--ink-muted); }
+/* The search with its icon, before the row (#155): on the bar's one line on desktop, a full-width line of its own on a phone. */
+.ls-filterbar__find { position: relative; flex: none; display: flex; align-items: center; min-width: 0; }
+.ls-filterbar__find > svg { position: absolute; left: var(--space-3); width: 16px; height: 16px; color: var(--ink-muted); pointer-events: none; }
+.ls-filterbar__find > .ls-filterbar__search { padding-left: calc(var(--space-3) + 16px + var(--space-2)); }
 .ls-chip { position: relative; display: inline-flex; align-items: center; gap: var(--space-1); height: 32px; padding: 0 var(--space-3); border: 1px solid var(--line-strong);
   border-radius: var(--radius-pill); background: var(--surface); font: 600 0.8125rem/1rem var(--font-sans); color: var(--ink); white-space: nowrap; cursor: pointer;
   transition: background-color var(--motion-quick) ease, border-color var(--motion-quick) ease, scale var(--motion-base) var(--ease-enter); }
@@ -649,6 +693,11 @@ html[data-launch="again"] .ls-launch__mark path { animation: none; }
   .ls-filterbar__scope > .ls-stepper { max-width: 100%; }
   .ls-filterbar__search { width: 140px; }
   .ls-filterbar__count { flex-basis: 100%; margin-left: 0; }
+  .ls-filterbar__find { flex-basis: 100%; }
+  .ls-filterbar__find > .ls-filterbar__search { width: 100%; padding-left: calc(var(--space-3) + 18px + var(--space-2)); }
+  .ls-filterbar__find > svg { width: 18px; height: 18px; }
+  /* With the search on its own line, the chips, Filter and the count share the next one. */
+  .ls-filterbar:has(> .ls-filterbar__find) > .ls-filterbar__count { flex-basis: auto; margin-left: auto; }
 }
 /* Touch: the search is a field like any other, 44px with 16px text so iOS doesn't zoom (#92). This comes after the 32px rule above,
    which otherwise wins over the general touch block earlier in the file. */
@@ -741,12 +790,36 @@ html[data-launch="again"] .ls-launch__mark path { animation: none; }
 .ls-week__kind { font: 500 0.75rem/1rem var(--font-sans); color: var(--ink-muted); }
 .ls-week__meal { font-weight: 600; overflow-wrap: anywhere; }
 .ls-week__note { font: 400 0.8125rem/1.125rem var(--font-sans); color: var(--ink-muted); overflow-wrap: anywhere; }
+/* A slot with a second control (#158): the group takes the slot's border and surface; its main link and the icon button inside are
+   each their own target, 44px at least on a phone. A 14px icon before the meal marks a slot that opens a linked record. */
+.ls-week__slot-group { display: flex; align-items: center; min-width: 0; border: 1px solid var(--line); border-radius: var(--radius-md); background: var(--surface); }
+.ls-week__slot-group > .ls-week__slot { flex: 1; min-width: 0; border: 0; background: transparent; }
+.ls-week__slot-action { flex: none; width: 44px; min-height: 44px; padding: 0; margin-right: 2px; }
+.ls-week__slot-action svg { width: 16px; height: 16px; }
+.ls-week__meal > svg { width: 14px; height: 14px; margin-right: var(--space-1); vertical-align: -2px; color: var(--ink-muted); }
+/* Past days with nothing planned, a run of two or more from the week's start, fold into one row on a phone or narrow window (rows
+   layout). The app marks those days ls-week__day--folded and puts li.ls-week__fold before them; its button's aria-expanded opens them. */
+.ls-week__fold { display: none; }
+.ls-week__fold-toggle { display: flex; align-items: center; gap: var(--space-2); width: 100%; min-height: 52px; padding: var(--space-2) var(--space-4); border: 0; background: transparent;
+  font: 400 0.9375rem/1.375rem var(--font-sans); color: var(--ink-muted); text-align: left; cursor: pointer; border-bottom: 1px solid var(--line);
+  border-radius: var(--radius-lg) var(--radius-lg) 0 0; }
+.ls-week__fold-toggle svg { flex: none; width: 16px; height: 16px; transition: rotate var(--motion-quick) ease; }
+.ls-week__fold-toggle[aria-expanded="true"] svg { rotate: 180deg; }
+.ls-week__fold-toggle strong { font-weight: 600; color: var(--ink); }
+@media (hover: hover) { .ls-week__fold-toggle:hover { background: var(--surface-sunken); } }
+@media (max-width: 1099px) {
+  .ls-week__fold { display: block; }
+  .ls-week:has(.ls-week__fold-toggle[aria-expanded="false"]) .ls-week__day--folded { display: none; }
+}
 /* Seven columns need about 128px each, so they start where a desktop sidebar still leaves room. */
 @media (min-width: 1100px) {
   .ls-week { grid-template-columns: repeat(7, minmax(0, 1fr)); }
   .ls-week__day { grid-template-columns: minmax(0, 1fr); align-content: start; padding: var(--space-3); border-bottom: 0; border-right: 1px solid var(--line); }
   .ls-week__day:last-child { border-right: 0; }
   .ls-week__date { padding-top: 0; }
+  /* In a 128px column the button goes under the meal's name, so the name keeps the column's width. */
+  .ls-week__slot-group { flex-direction: column; align-items: stretch; }
+  .ls-week__slot-group > .ls-week__slot-action { align-self: flex-end; width: 32px; min-height: 32px; margin: 0 2px 2px 0; }
 }
 
 /* ---------- Dialog (native <dialog> opened with showModal()) ---------- */
@@ -889,12 +962,13 @@ html:has(.ls-dialog:modal) { overflow: hidden; }
 /* ---------- Empty state (what appears here, and one way to start) ---------- */
 .ls-empty { display: flex; flex-direction: column; align-items: center; gap: var(--space-3); padding: var(--space-7) var(--space-4); text-align: center;
   border: 1px dashed var(--line-strong); border-radius: var(--radius-lg); }
-.ls-empty svg { width: 32px; height: 32px; color: var(--ink-muted); }
+/* Only the state's own icon: an icon inside its action button keeps the button's size and colour. */
+.ls-empty > svg { width: 32px; height: 32px; color: var(--ink-muted); }
 /* Done (#107): the state that appears when the last item goes draws its check once over motion-base. The circle and the tick each carry
    pathLength="1", and the circle starts at the top. Arriving at a list that is already empty shows a plain ls-empty. */
-.ls-empty--done svg { color: var(--success-ink); }
-.ls-empty--done svg :is(circle, path) { stroke-dasharray: 1; animation: ls-draw var(--motion-base) var(--ease-enter) both; }
-.ls-empty--done svg circle { rotate: -90deg; transform-origin: center; transform-box: fill-box; }
+.ls-empty--done > svg { color: var(--success-ink); }
+.ls-empty--done > svg :is(circle, path) { stroke-dasharray: 1; animation: ls-draw var(--motion-base) var(--ease-enter) both; }
+.ls-empty--done > svg circle { rotate: -90deg; transform-origin: center; transform-box: fill-box; }
 .ls-empty__text { max-width: 40ch; margin: 0; font: 400 0.9375rem/1.375rem var(--font-sans); color: var(--ink); }
 .ls-empty__actions { display: flex; flex-wrap: wrap; align-items: center; justify-content: center; gap: var(--space-2) var(--space-4); }
 @media (max-width: 640px) {
@@ -1034,9 +1108,14 @@ html:has(.ls-dialog:modal) { overflow: hidden; }
 /* A kept toast (#129) has no time limit, so it closes by its own button. */
 .ls-toast__close { flex: none; display: inline-flex; align-items: center; justify-content: center; width: 44px; height: 44px; margin-left: calc(var(--space-2) * -1);
   padding: 0; border: 0; border-radius: var(--radius-md); background: transparent; color: var(--on-toast); cursor: pointer; }
-/* On a phone with a bottom tab bar, the toast sits just above the bar. */
+/* While the selection bar shows, toasts stack above it, so a toast never hides the count or the actions (#154). Both stay put, so this
+   needs no motion of its own. */
+:root:has(.ls-selectbar) .ls-toasts { bottom: calc(var(--space-5) + env(safe-area-inset-bottom) + var(--toast-min-height) + var(--space-2)); }
+/* On a phone with a bottom tab bar, the toast sits just above the bar, and above a docked quick add or the selection bar. */
 @media (max-width: 640px) {
-  :root:has(.ls-tabbar) .ls-toasts { bottom: calc(var(--tabbar-height) + env(safe-area-inset-bottom) + var(--space-2)); }
+  :root:has(.ls-tabbar) .ls-toasts { bottom: calc(var(--tabbar-height) + env(safe-area-inset-bottom) + var(--space-2) + var(--ls-above-tabbar, 0px)); }
+  :root:has(.ls-tabbar):has(.ls-selectbar) .ls-toasts {
+    bottom: calc(var(--tabbar-height) + env(safe-area-inset-bottom) + var(--space-2) + var(--ls-above-tabbar, 0px) + var(--toast-min-height) + var(--space-2)); }
 }
 
 /* ---------- Chart (inline SVG drawn by the app, styled only from the chart tokens) ---------- */
@@ -1215,7 +1294,8 @@ html:active-view-transition-type(ls-launch)::view-transition-old(ls-page) { anim
 .ls-btn--ghost:not(:disabled, [aria-disabled="true"]):active { background: var(--accent-soft); color: var(--on-accent-soft); }
 .ls-btn--danger:not(:disabled, [aria-disabled="true"]):active { background: var(--danger-pressed); border-color: var(--danger-pressed); }
 .ls-chip:active, .ls-tabbar__item:active { background: var(--surface-sunken); }
-.ls-chip:is([aria-pressed="true"], .ls-chip--active):active, .ls-tabbar__item[aria-current="page"]:active { background: var(--accent-soft-pressed); border-color: var(--accent-soft-pressed); }
+.ls-chip:is([aria-pressed="true"], .ls-chip--active):active, .ls-tabbar__item[aria-current="page"]:active,
+.ls-btn[aria-pressed="true"]:not(:disabled, [aria-disabled="true"]):active { background: var(--accent-soft-pressed); border-color: var(--accent-soft-pressed); }
 .ls-board__card:not(.ls-lifted):has(> .ls-board__title:active), .ls-list__row:not(.ls-lifted):has(> .ls-list__main > :is(a, button).ls-list__title:active) { background: var(--surface-sunken); }
 
 /* The current place in ls-segmented and ls-tabs slides to the new option over motion-base. span.ls-marker (aria-hidden) sits first in the
@@ -1394,7 +1474,7 @@ html:active-view-transition-type(ls-theme)::view-transition-new(root) { animatio
 @media (forced-colors: active) {
   /* Chosen and current: segmented option, sidebar and tab bar place, pressed chip, chosen calendar day, a combobox's active row. */
   .ls-segmented__option:has(input:checked), .ls-nav__item[aria-current="page"], .ls-tabbar__item[aria-current="page"],
-  .ls-chip:is([aria-pressed="true"], .ls-chip--active), .ls-calendar__day[aria-selected="true"], .ls-combobox__option[aria-selected="true"] {
+  .ls-chip:is([aria-pressed="true"], .ls-chip--active), .ls-btn[aria-pressed="true"], .ls-calendar__day[aria-selected="true"], .ls-combobox__option[aria-selected="true"] {
     forced-color-adjust: none; background: SelectedItem; color: SelectedItemText; border-color: SelectedItem; }
   /* A row or day that holds other content keeps the palette and gets a ring instead. */
   .ls-table tr[aria-selected="true"] td { outline: 2px solid Highlight; outline-offset: -2px; }

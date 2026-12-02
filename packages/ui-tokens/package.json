@@ -1,6 +1,6 @@
 {
   "name": "@jameswilson1996/ui-tokens",
-  "version": "1.14.0",
+  "version": "1.15.0",
   "description": "Lilac & Sage fonts, design tokens, ls- component styles, motion helpers (drag, navigation, current-place marker, toast timer, first rows in turn, dialog from its row, launch hand-over, chart lines and legends, amounts, swipe paging, compact title, images), day helpers, combobox helpers, keyboard shortcuts and the mark and app icons. Generated from plugins/house-standards; do not edit files here.",
   "license": "UNLICENSED",
   "type": "module",

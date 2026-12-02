@@ -12,6 +12,7 @@ Triggers an action. **Primary** (`ls-btn--primary`, accent fill) at most once pe
 - Busy: while its command is on the way, set `aria-busy="true"` on the button and leave it enabled-looking, since the backend owns the action and it may still succeed. After `motion-wait` (400ms) the bundle shows a spinner before the label, and the button keeps its width. Ignore further clicks while it is busy, and remove the attribute when the command settles. See Loading and errors.
 - A link may carry `ls-btn` when it navigates but sits among buttons (an empty state's action, "Add bill" in a page header). It looks the same as a `button.ls-btn`, with no underline at rest, on hover or on focus.
 - Pressed: the bundle presses it in to 98% over `motion-quick` and one step darker (`accent-hover`, `sage-hover`, `accent-soft-pressed`, `danger-pressed`, `surface-sunken` for the default), then springs it back over `motion-base` (#107). Chips, tab bar items, board cards and list rows whose title opens them press the same way. Under reduced motion only the colour changes. Safari applies `:active` on touch only once the page has a `touchstart` listener, so an app adds an empty passive one at the root.
+- Toggle (#153): a button that stays on until pressed again (Select in a page header) carries `aria-pressed`. While it is `"true"` the bundle gives it the chosen look of a pressed chip, `accent-soft` with `on-accent-soft`, and `SelectedItem` in forced colours. Keep its label the same in both states; the pressed look and `aria-pressed` say it is on.
 - Don't put two primary buttons side by side; don't use sage for destructive actions.
 
 Example markup:
@@ -592,7 +593,7 @@ Confirms that a command worked, with at most one action, usually Undo: "Netflix 
 - Reaching the action (#129): the region sits at the end of `body`, too far to Tab or swipe to in 6 seconds, so the action has a key. `z` runs the current toast's Undo from anywhere on the page, and moves focus to any other action ("View"), which holds the toast (Keyboard). Undo carries `aria-keyshortcuts="z"`, and the toast's text ends with `span.ls-sr-only` " Press Z to undo." (" Press Z to go to View." for another action), so a screen reader hears the way to it when the toast is announced.
 - Keeping toasts (#129, WCAG 2.2.1): Settings › This device has a switch, "Keep messages until I close them", saved on the device like Appearance. When it is on, pass `{ keep: true }` to `toastTimer`: the toast never times out and shows no countdown (`ls-toast--kept`), and it gets a close button, `button.ls-toast__close` with `aria-label="Close"` and a 16px Lucide `x`, after the action. It still goes when the next toast replaces it.
 - Countdown (#107): a toast with an action shows a 2px `toast-action` hairline along its bottom edge that empties over its 6 seconds, so it shows how long Undo stays. It holds with the toast (`ls-toast--held`, set by `toastTimer`). Under reduced motion it empties in six steps, one a second. Escape dismisses it when focus is inside. Errors from a form are an `ls-alert` or a field error, not a toast; a one-tap action that failed gets a toast with Try again in place of its success toast (see Loading and errors).
-- Position: `space-5` above the bottom edge plus the safe area. At 640px and below, when the page has an `ls-tabbar`, it sits above the bar. It is `toast-width` (440px) at most and the viewport width less `overlay-margin` on each side.
+- Position: `space-5` above the bottom edge plus the safe area. At 640px and below, when the page has an `ls-tabbar`, it sits above the bar, and above a docked quick add (Quick add). While an `ls-selectbar` shows, it stands one toast height higher, over the bar (#154). It is `toast-width` (440px) at most and the viewport width less `overlay-margin` on each side.
 - Colours: `toast` with `on-toast` text and `toast-action` for the button. The fill is darker than the page in light and lighter in dark, so it stands out over any surface.
 - A dialog is in the top layer and covers the toast. If a command in a dialog closes it, show the toast after the dialog closes.
 - Motion is built in: the toast rises 8px and fades in over `motion-base`. To dismiss, add `ls-toast--leaving`: it fades and drops 8px over `motion-quick` with `ease-exit`; remove the element on `animationend`. Under reduced motion both run in 0ms and `animationend` still fires.
@@ -808,7 +809,7 @@ Actions (decided 8 November, #23): every row shows its one main action as a visi
 - Rows are 56px tall at least. A list 640px wide or less stacks each row's end, the value over the action, by its own width (a container query on `ls-list`), so a list in a narrow card or dialog on a wide screen stacks as it does on a phone (#78). Don't add your own override. On a phone end buttons are 36px with a 44px hit area; lead checkboxes and handles are 44px.
 - The list is a size container, so it takes its width from where it sits and never from its rows: in a flex row or grid give it a width (`flex: 1`, a column), or it collapses.
 - Date chip tones match the status: `ls-date--danger` overdue, `--warning` due soon, `--success` paid, neutral otherwise. The tone never stands alone: the row's meta or a badge says "4 days overdue".
-- Details open in an `ls-dialog` with the open state in the URL. The whole row is not a link; only the title opens it, so the row's buttons stay separate targets.
+- A row's record opens in an `ls-dialog` with the open state in the URL, or as a page one level down when it is one you read or work in (Dialog or page in Dialog). The whole row is not a link; only the title opens it, so the row's buttons stay separate targets.
 - Changes from the other person (#109): mark the row they added or changed with `ls-flash` when the live update arrives, and show a toast with no action naming them ("Sam added Bread"); several at once share one toast ("Sam made 3 changes"). Changes you made on another device get no toast.
 - On a device with hover, a row whose title opens it tints `surface-sunken`. The first and last rows round to the list's corners.
 - Motion (brand book pattern 2): a ticked row gets `ls-list__row--done` at once (title struck through in `ink-muted`), then after 400ms folds away with `ls-list__row--leaving` over `motion-base`. A new row gets `ls-enter`. An amount or count that a command changed rolls with `ls-amount` (see Amounts in Motion utilities), and when the last row goes the empty state that replaces the list is `ls-empty--done`. On the list's first render with data, `staggerIn(list)` fades its first six rows in turn. Reordering uses the drag classes in Motion utilities: on touch the row lifts by its `ls-drag-handle` after a 350ms press, like a board card, so a swipe that starts on the handle still scrolls the list (`pressToLift(handle, lift)`, #149); a mouse drag starts at once. A row that moves after a command slides there (A row that moves, in Motion utilities). A toast with Undo confirms the change.
@@ -852,10 +853,11 @@ Example markup:
 
 Acting on several rows at once (#125): clearing several things from Shopping, archiving several bills, moving several cards.
 
-- Entering: a Select button (`ls-btn`, `aria-pressed`) in the page header, or Shift-click on a row on a desktop, which also selects that row. Long-press never enters it, since a board card lifts on a long press.
+- Entering: a Select button (`ls-btn`, `aria-pressed`, which looks pressed while selecting: Button, Toggle) in the page header, or Shift-click on a row on a desktop, which also selects that row. Long-press never enters it, since a board card lifts on a long press.
 - While selecting, each row's lead is `label.ls-check.ls-list__select` with `ls-sr-only` text ("Select Milk"), in place of what the lead held; tapping the row's title toggles it instead of opening the row. A selected row tints `accent-soft`. Rows don't move, and nothing else on the row changes. Shift-click selects every row from the last one picked.
 - The bar: `div.ls-selectbar[role=toolbar]` (`aria-label="Selected items"`) at the bottom, above the tab bar on a phone: `span.ls-selectbar__count` ("3 selected", a polite live region), then `button.ls-selectbar__action`s and Done. With nothing selected the count reads "Select items" and the actions are hidden. The actions are the ones every selected row's `allowedActions` allows.
 - An action is one batch command for all of them, so one toast with Undo covers the batch ("3 items removed."), and Undo is one command too. Selection then ends.
+- While the bar shows, a toast stands above it, so the count and the actions stay in view (#154). The bundle does this from `:has(.ls-selectbar)`; the app does nothing.
 - Leaving: Done, Escape, pressing Select again, or navigating away. Focus returns to Select.
 - Motion (brand book pattern 3): the bar rises like a toast over `motion-base` and leaves over `motion-quick` (`ls-selectbar--leaving`), and a floating primary action steps aside while it shows.
 
@@ -1137,23 +1139,75 @@ router.subscribe("onResolved", ({ fromLocation, toLocation }) => {
 });
 ```
 
+### Back to where you came from
+
+Back on a page returns to the page you came from, as Android's back gesture and the browser's Back do, so a journey across places unwinds the way it went (decided 2 December): Today → tonight's meal on the week → its recipe, then Back to the week and Back to Today. The page header's back link and the phone's top bar Back are the page's one way back, and they always agree with the system's Back.
+
+- Came from: a page reached by a link or a command on another page (Today's "Fish pie tonight", a week slot's recipe, a shopping item's meal, a form that saves and opens the record) came from that page, in whatever place it was. A page reached from the sidebar or the tab bar came from nowhere: switching place starts afresh, and `placeMemory` still returns each place to where you left it.
+- The link names that page as it showed when you left it, by its `h1` ("Today", "Meals", "Fish pie"): `a.ls-page-header__area` with its chevron, and on a phone `span.ls-topbar__parent` in the top bar's Back. Its `href` is that page's URL, so it opens in a new tab; a tap goes back through the history to that entry, so the page returns as you left it, with its scroll, tab, filters and any dialog in its URL.
+- Search params a page changes for itself on the way (a period, a filter, a dialog) don't move where you came from: the link still names and returns to the page before, while the system's Back steps through them as it does now.
+- A top-level page you came to by a link (Today's "Add dinner" opening the week) shows the link in place of its place's name. Reached from the tab bar or sidebar it shows the name, with no link.
+- Came from nowhere (the first page after a reload in a new tab, a shared link, a notification, the installed app opening, or after the tab bar): a page one level down links up to its parent in its place ("‹ Recipes"), a forward navigation that moves with `ls-back`; a top-level page shows its place's name.
+- A page that replaces its own history entry (a New recipe form landing on the saved recipe) keeps that entry's came-from, so Back from the new recipe returns to where the form was opened, never to the form.
+- Motion is Navigation motion's, as for any Back: back to another place fades through (the recipe back to Today), back up the same place slides off (the recipe back to the week). Unsaved changes ask first, as for any navigation.
+
+The wiring, with TanStack Router: the shell's own links (sidebar, tab bar) pass `state={{ lateral: true }}`, and the app keeps where each history entry came from, by the entry's key, in `sessionStorage`, so a reload in the same tab keeps the trail.
+
+```ts
+import type { ParsedLocation } from "@tanstack/react-router";
+
+const TRAIL_KEY = "came-from";
+export interface CameFrom { readonly key: string; readonly index: number; readonly href: string; readonly title: string }
+// Every entry this tab has shown, null where it came from nowhere, so Forward to one never gains a way back.
+type Trail = Record<string, CameFrom | null>;
+
+const entry = (location: ParsedLocation) => ({ key: location.state.__TSR_key ?? "", index: location.state.__TSR_index ?? 0 });
+const trail: Trail = JSON.parse(sessionStorage.getItem(TRAIL_KEY) ?? "{}");
+let leavingTitle = "";
+
+// The page you leave, named as it shows: read before the next page replaces it.
+router.subscribe("onBeforeNavigate", () => {
+  leavingTitle = document.querySelector(".ls-page-header__title")?.textContent ?? "";
+});
+
+router.subscribe("onResolved", ({ fromLocation, toLocation }) => {
+  if (!fromLocation) return;
+  const from = entry(fromLocation);
+  const to = entry(toLocation);
+  if (to.key in trail) return; // Back or Forward to an entry already known
+  const samePage = fromLocation.pathname === toLocation.pathname;
+  const replaced = to.index === from.index;
+  if (toLocation.state.lateral) trail[to.key] = null;
+  else if (samePage || replaced) trail[to.key] = trail[from.key] ?? null;
+  else trail[to.key] = { key: from.key, index: from.index, href: fromLocation.href, title: leavingTitle };
+  sessionStorage.setItem(TRAIL_KEY, JSON.stringify(trail));
+});
+
+/** Where Back goes from the current entry, or undefined to fall back to the page's parent. */
+export const cameFrom = (location: ParsedLocation): CameFrom | undefined => trail[entry(location).key] ?? undefined;
+
+/** The back link's tap: back through the history to that entry, so it returns as it was left. */
+export const goBackTo = (location: ParsedLocation, to: CameFrom) => router.history.go(to.index - entry(location).index);
+```
+
 ### Navigation motion
 
 Every navigation between pages takes its motion from where it lands, never from where the link sits, so a link from one module to another moves the same way as the tab bar (brand book Motion pattern 4). The router chooses it once for every link and for Back and Forward; links don't pass their own types.
 
-Each route says where it sits in `staticData`: its top-level `place` (`"budget"`, matching its tab bar item) and its `depth`, 0 for the place's own pages and tabs and 1 for a page one level down (a bill, a board). A place's own pages also give `tab`, their tab's place in the page header's row from 0, so moving between them pages the way the tabs lie (#126). `navigationMotion(from, to)` from `@jameswilson1996/ui-tokens/motion.js` turns two of those into the view transition type:
+Each route says where it sits in `staticData`: its top-level `place` (`"budget"`, matching its tab bar item) and its `depth`, 0 for the place's own pages and tabs and 1 for a page one level down (a recipe, a board). A place's own pages also give `tab`, their tab's place in the page header's row from 0, so moving between them pages the way the tabs lie (#126). `navigationMotion(from, to)` from `@jameswilson1996/ui-tokens/motion.js` turns two of those into the view transition type:
 
 | From → to | Type | Seen as |
 | --- | --- | --- |
-| Another place, at any depth (the tab bar, Today's "All bills", a shopping item's meal, Back from any of them) | `ls-switch` | Fade through |
+| Another place, at any depth (the tab bar, Today's "All bills", a shopping item's meal, Back to where any of them came from) | `ls-switch` | Fade through |
 | Deeper in the same place | `ls-drill` | Slides in over the old page from the right |
 | Shallower in the same place (the page header's back link, Back) | `ls-back` | Slides off to the right, showing the parent |
 | Another of the place's own pages (its tabs), with `tab` set | `ls-step-next` or `ls-step-previous` | Only the `ls-tab-panel` pages sideways, the way the tabs lie |
 | The same, where a page gives no `tab` | `ls-tab` | Only the `ls-tab-panel` fades through |
-| Another page at the same depth below them (one bill to the next) | `ls-switch` | Fade through |
+| Another page at the same depth below them (one recipe to the next) | `ls-switch` | Fade through |
 
-- A link into another place never drills, even when it lands on a page one level down (Today's "Kitchen snagging" card opening the board): a slide promises that Back returns to the page underneath, and that page belongs to another place. The page header there still shows its own place's back link ("Projects"), which goes back with `ls-back`.
-- A link to one record in another place lands on the page that lists it, fades through, then points at its row: scrolled into view and marked with `ls-flash` (pattern 5). It doesn't open that place's dialog over a page the user hasn't seen. Inside a place, record details still open in a dialog (see Dialog).
+- A link into another place never drills, even when it lands on a page one level down (Today's "Kitchen snagging" card opening the board): a slide promises that Back returns to the page underneath, and that page belongs to another place. The page header there names where you came from ("‹ Today", Back to where you came from), and going back fades through.
+- A link to one record opens that record the way its own place opens it, from any place (decided 2 December, replacing the landing on its list): a dialog record opens its dialog over its list (Today's Council tax opens Bills with `?bill=`, the same URL as a tap on Bills), and a page record opens its page (Today's Fish pie opens the recipe). It fades through like any link into another place, and the dialog rises over the list as it does there. Closing the dialog, or Back, returns to where you came from, so the list is seen only behind the dialog (see Dialog or page in Dialog).
+- A link to several things ("2 overdue", "3 cards due") lands on the page that lists them, fades through, then points at those rows: scrolled to the first and each marked with `ls-flash` (pattern 5).
 - Changes to the search params only (a dialog's param, a filter, a stepper's period) take no page motion from the router: dialogs and filters have their own, and the stepper's links and a phone board's column tabs pass `viewTransition={{ types: [stepMotion(direction)] }}` themselves.
 - Without a router, call `switchView`, `switchPanel` or `drillView` with the type `navigationMotion` gives.
 
@@ -1353,6 +1407,7 @@ Adds items one after another without leaving the keyboard: the shopping list, a 
 - Suggestions: at most 8 chips with a 16px Lucide `plus`, from the API (items bought before, most frequent first). Tapping one adds it at once and the chip goes. They wrap onto as many lines as they need; this is not a filter bar.
 - Empty input: Add does nothing and the field keeps focus. Don't disable the button, so it stays findable.
 - 36px controls on desktop, 44px on a phone.
+- Docked on a phone: a page whose main job is adding in a burst (the shopping list) adds `ls-quickadd--dock`. At 640px and below the form sits fixed on top of the tab bar, `dock-height` (60px) tall, in thumb reach, and its suggestions show only while the field has focus, above it. The bundle lifts the floating primary, the selection bar and toasts by the same height (`--ls-above-tabbar`) and pads the page so its last row clears the dock. One docked quick add per page; on wider screens it stays in the page where it is written.
 
 ```ts
 // Clears at once so typing can continue; puts the text back only if the command fails. `status` is the form's live region.
@@ -1400,25 +1455,26 @@ After a failed add:
 
 ## Filter bar and chips
 
-The one row of controls above a list, on every screen size: the scope (which month, which week), search, the filters in use as removable chips, a Filter chip that holds every other filter, and the result count. It replaces rows of selects and checkboxes, which push the first result below the first screen on a phone.
+The one bar of controls above a list: the scope (which month, which week), search, the filters in use as removable chips, a Filter chip that holds every other filter, and the result count. On desktop it is one line. It replaces rows of selects and checkboxes, which push the first result below the first screen on a phone.
 
-`div.ls-filterbar` holds, in order, `div.ls-filterbar__scope` if the list has a scope, `div.ls-filterbar__row`, the Filter chip and `p.ls-filterbar__count`.
+`div.ls-filterbar` holds, in order, `div.ls-filterbar__scope` if the list has a scope, `div.ls-filterbar__find` if it has a search, `div.ls-filterbar__row`, the Filter chip and `p.ls-filterbar__count`.
 
 The scope is an `ls-stepper` (see Stepper) in `ls-filterbar__scope`, before the row and outside its sideways scroll, so the stepper and its way back to now are never cut off (#96). On desktop it sits at the start of the bar's line; on a phone it takes a line of its own above the row, and its now link wraps onto two lines if it must, so it fits a 320px screen.
 
+The search (#155) is `div.ls-filterbar__find` holding a Lucide `search` icon (`aria-hidden`) and `input.ls-input.ls-filterbar__search[type=search]` with an `aria-label` ("Search bills") and a placeholder that names what it searches ("Search bills", "Search recipes"). It sits before the row, outside its sideways scroll: 200px on desktop, and on a phone a full-width line of its own, so a search term is never cut off at 140px.
+
 The row holds, in order:
 
-1. Search: `input.ls-input.ls-filterbar__search[type=search]` with an `aria-label` ("Search bills") and a placeholder.
-2. Active filters: one `button.ls-chip.ls-chip--active` per filter in use, labelled with its value ("Category: Home") and a 16px Lucide `x`. Activating it removes the filter. Its `aria-label` says so: "Remove filter Category: Home".
-3. Quick toggles, at most 2, for filters people flip daily ("Mine", "High priority"): `button.ls-chip[aria-pressed]`.
+1. Active filters: one `button.ls-chip.ls-chip--active` per filter in use, labelled with its value ("Category: Home") and a 16px Lucide `x`. Activating it removes the filter. Its `aria-label` says so: "Remove filter Category: Home".
+2. Quick toggles, at most 2, for filters people flip daily ("Mine", "High priority"): `button.ls-chip[aria-pressed]`.
 Then, after the row: the Filter chip, `button.ls-chip.ls-filterbar__filter` with a 16px Lucide `sliders-horizontal` icon, the word "Filter" and, when filters are in use, `span.ls-chip__count` with how many.
 
-- One row, always. When the row is wider than the screen it scrolls sideways; it never wraps. The Filter chip stays outside the scrolling part, so it is always in view, and its count shows how many filters are in use when some have scrolled away. A filter that doesn't earn a place in the row lives behind the Filter chip.
+- One bar, always. On a phone the scope and the search each take a line of their own above the chips, Filter and the count; never a second row of filters. When the row is wider than the screen it scrolls sideways; it never wraps. The Filter chip stays outside the scrolling part, so it is always in view, and its count shows how many filters are in use when some have scrolled away. A filter that doesn't earn a place in the row lives behind the Filter chip.
 - The Filter chip opens the full set of filters as an `ls-form`: in an `ls-popover ls-popover--panel` (320px) below the chip on desktop, and in an `ls-dialog--sheet` on a phone. The same form component goes in either. Each change applies at once and updates the URL, so the list behind updates while the panel is open; the sheet's foot has "Show 3 bills" (closes it) and "Clear all".
-- Count: `p.ls-filterbar__count` with `aria-live="polite"`, the result count in words ("3 of 12 bills"). It sits at the right end on desktop and under the row on a phone.
+- Count: `p.ls-filterbar__count` with `aria-live="polite"`, the result count in words ("3 of 12 bills"). Fill it only while a search or filter is in use; with nothing applied the list's own length says it, so leave the element on the page and empty, which keeps the live region in place. It sits at the right end on desktop. On a phone it ends the chips' line when the bar has a search, and takes a line under the row when it hasn't.
 - Filter state lives in the URL search params (Zod-validated), so a filtered list can be linked and survives reload. The sheet's open state follows the dialog rules; the popover's does not go in the URL.
 - Chips are 32px tall with a 44px hit area. Pressed and active chips use `accent-soft` with `on-accent-soft`. The search is 32px with 13px text with a pointer, and 44px with 16px text on a phone or touch screen like every field (#92), so iOS doesn't zoom on focus.
-- Lists with no filters have no filter bar. A list with only a search has a bar with just the search and the count.
+- Lists with no filters have no filter bar. A list with only a search has a bar with just `ls-filterbar__find` and the count.
 
 ```ts
 const phone = matchMedia("(max-width: 640px)");
@@ -1435,8 +1491,8 @@ Example markup:
 ```html
 <div class="ls-filterbar">
 <div class="ls-filterbar__scope"><div class="ls-stepper" role="group" aria-label="Month"><button class="ls-stepper__step" type="button" aria-label="Previous month"><svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="m15 18-6-6 6-6"/></svg></button><span class="ls-stepper__label" aria-live="polite"><span class="ls-stepper__long">December 2026</span><span class="ls-stepper__short" aria-hidden="true">Dec 2026</span></span><button class="ls-stepper__step" type="button" aria-label="Next month"><svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="m9 18 6-6-6-6"/></svg></button><button class="ls-stepper__now" type="button">This month</button></div></div>
+<div class="ls-filterbar__find"><svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="11" cy="11" r="8"/><path d="m21 21-4.3-4.3"/></svg><input class="ls-input ls-filterbar__search" type="search" aria-label="Search bills" placeholder="Search bills"></div>
 <div class="ls-filterbar__row">
-<input class="ls-input ls-filterbar__search" type="search" aria-label="Search bills" placeholder="Search bills">
 <button class="ls-chip ls-chip--active" type="button" aria-label="Remove filter Category: Home">Category: Home<svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M18 6 6 18M6 6l12 12"/></svg></button>
 <button class="ls-chip" type="button" aria-pressed="false">Overdue</button>
 </div>
@@ -1466,7 +1522,7 @@ Moves a list through time one period at a time: Budget's month, Meals' week. Pre
 `div.ls-stepper[role=group]` with an `aria-label` naming the period ("Month"), holding `button.ls-stepper__step` (Previous), `span.ls-stepper__label`, `button.ls-stepper__step` (Next) and, only when away from the current period, `button.ls-stepper__now`.
 
 - Step buttons hold a 16px Lucide `chevron-left` or `chevron-right` and an `aria-label` with the unit: "Previous month", "Next week". Disable one at the end of the data (no months before the household started).
-- Label: `span.ls-stepper__long` ("November 2026", "Week of 9 November") and `span.ls-stepper__short` (`aria-hidden="true"`; "Nov 2026", "9 Nov"). On a phone the short one shows and the long one is read by screen readers, so the stepper leaves room in a filter bar. The label has `aria-live="polite"` so a step is announced.
+- Label: `span.ls-stepper__long` ("November 2026", "Week of 9 November") and `span.ls-stepper__short` (`aria-hidden="true"`; "Nov 2026", and a week as its first and last day, "30 Nov–6 Dec", so it never reads as one day). On a phone the short one shows and the long one is read by screen readers, so the stepper leaves room in a filter bar. The label has `aria-live="polite"` so a step is announced.
 - Back to now: `ls-stepper__now` in `link` colour, "This month" or "This week". Render it only when the stepper is away from now.
 - The period lives in the URL search params (`?month=2026-11`, Zod-validated), so Back steps back and a link opens the same period. A month is a plain calendar month with no time zone; "now" comes from the app's `Clock` in the household's zone.
 - Changing period pages the content below sideways (decided 28 November, #126): the old period slides out as the new one slides in from the side it lies on, over `motion-travel`. Navigate with `stepMotion(direction)` from `motion.js` as the view transition type (`ls-step-next` or `ls-step-previous`) and wrap the content in `ls-tab-panel`. The stepper and the header stay still.
@@ -1531,9 +1587,11 @@ Example markup (the tab row shows on a phone only):
 A week of days with a slot per meal (or per anything that happens once a day): Meals' plan. `ol.ls-week` with an `aria-label` ("Week of 23 November"), holding seven `li.ls-week__day`.
 
 - Day: `h3.ls-week__date` with the short day name and `span.ls-week__dnum`, then `div.ls-week__slots`. Monday first.
-- Slot: `button.ls-week__slot` (or a link) with `span.ls-week__kind` ("Dinner") when a day has more than one slot, `span.ls-week__meal` and an optional `span.ls-week__note`. An empty slot is `ls-week__slot--empty`: dashed, with a 16px Lucide `plus` and "Add dinner", and an `aria-label` naming the day ("Add dinner on Wednesday").
+- Slot: `button.ls-week__slot` (or a link) with `span.ls-week__kind` ("Dinner") when a day has more than one slot, `span.ls-week__meal` and an optional `span.ls-week__note`. A meal that opens a linked record (its recipe) starts `ls-week__meal` with a 14px Lucide `book-open`, so the slot says where it goes. An empty slot is `ls-week__slot--empty`: dashed, with a 16px Lucide `plus` and "Add dinner", and an `aria-label` naming the day ("Add dinner on Wednesday").
 - Today: `ls-week__day--today` gives the day an `accent-soft` fill, and the date says so in words with `span.ls-badge.ls-badge--accent` "Today". Past days get `ls-week__day--past`: their dates and meals turn `ink-muted` and regular weight, and stay tappable.
+- A slot with a second control (#158): when the slot opens one thing (the recipe) and a second control does another (change the meal), wrap them in `div.ls-week__slot-group`, the slot first and then `button.ls-btn.ls-btn--ghost.ls-week__slot-action` with a 16px Lucide icon (`pencil`) and an `aria-label` naming the day ("Change Tuesday's dinner"). The group takes the slot's border; each control is its own 44px target, side by side in rows and the button under the meal's name in a column. Never nest a button inside the slot's link.
 - Layout: day rows (date on the left, slots on the right) below 1100px; seven equal columns at 1100px and wider.
+- Folding the past (#158): below 1100px a run of two or more past days with nothing planned, from the week's start, folds into one row, so today is near the top of a phone's screen. The app marks those days `ls-week__day--folded` and puts `li.ls-week__fold` before them, holding `button.ls-week__fold-toggle[aria-expanded="false"]` with a 16px Lucide `chevron-down` and "<strong>Mon–Wed</strong> · nothing planned" (`aria-controls` naming the days). Pressing it sets `aria-expanded="true"` and the days show; the bundle does the rest. Columns at 1100px and wider never fold. A past day with a meal never folds, and ends the run.
 - A slot opens its picker (recent meals, then search) in an `ls-dialog--sheet` on a phone and an `ls-dialog` elsewhere, with the open state in the URL (`?slot=2026-11-25.dinner`). Picking fills the slot in place with no animation; a toast with Undo confirms.
 - The week shown comes from an `ls-stepper` above it, and lives in the URL. Another week pages sideways, by the buttons or a swipe (Stepper). Days are plain calendar dates with no time zone; "today" comes from the app's `Clock` in the household's zone.
 - Slots are 44px tall at least.
@@ -1543,12 +1601,24 @@ Example markup:
 ```html
 <ol class="ls-week" aria-label="Week of 23 November">
 <li class="ls-week__day ls-week__day--past"><h3 class="ls-week__date"><span>Mon</span><span class="ls-week__dnum">23</span></h3><div class="ls-week__slots"><button class="ls-week__slot" type="button"><span class="ls-week__kind">Dinner</span><span class="ls-week__meal">Chilli</span><span class="ls-week__note">Leftovers for Tuesday lunch</span></button></div></li>
-<li class="ls-week__day ls-week__day--today"><h3 class="ls-week__date"><span>Tue</span><span class="ls-week__dnum">24</span><span class="ls-badge ls-badge--accent">Today</span></h3><div class="ls-week__slots"><button class="ls-week__slot" type="button"><span class="ls-week__kind">Dinner</span><span class="ls-week__meal">Fish pie</span></button></div></li>
+<li class="ls-week__day ls-week__day--today"><h3 class="ls-week__date"><span>Tue</span><span class="ls-week__dnum">24</span><span class="ls-badge ls-badge--accent">Today</span></h3><div class="ls-week__slots"><div class="ls-week__slot-group"><a class="ls-week__slot" href="#"><span class="ls-week__kind">Dinner</span><span class="ls-week__meal"><svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M2 3h6a4 4 0 0 1 4 4v14a3 3 0 0 0-3-3H2z"/><path d="M22 3h-6a4 4 0 0 0-4 4v14a3 3 0 0 1 3-3h7z"/></svg>Fish pie</span></a><button class="ls-btn ls-btn--ghost ls-week__slot-action" type="button" aria-label="Change Tuesday's dinner"><svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21.17 6.81a1 1 0 0 0-3.99-3.99L3.84 16.17a2 2 0 0 0-.5.83l-1.32 4.35a.5.5 0 0 0 .62.62l4.35-1.32a2 2 0 0 0 .83-.5z"/></svg></button></div></div></li>
 <li class="ls-week__day"><h3 class="ls-week__date"><span>Wed</span><span class="ls-week__dnum">25</span></h3><div class="ls-week__slots"><button class="ls-week__slot ls-week__slot--empty" type="button" aria-label="Add dinner on Wednesday"><svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M12 5v14M5 12h14"/></svg>Add dinner</button></div></li>
 <li class="ls-week__day"><h3 class="ls-week__date"><span>Thu</span><span class="ls-week__dnum">26</span></h3><div class="ls-week__slots"><button class="ls-week__slot" type="button"><span class="ls-week__kind">Dinner</span><span class="ls-week__meal">Roast chicken</span></button></div></li>
 <li class="ls-week__day"><h3 class="ls-week__date"><span>Fri</span><span class="ls-week__dnum">27</span></h3><div class="ls-week__slots"><button class="ls-week__slot ls-week__slot--empty" type="button" aria-label="Add dinner on Friday"><svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M12 5v14M5 12h14"/></svg>Add dinner</button></div></li>
 <li class="ls-week__day"><h3 class="ls-week__date"><span>Sat</span><span class="ls-week__dnum">28</span></h3><div class="ls-week__slots"><button class="ls-week__slot" type="button"><span class="ls-week__kind">Dinner</span><span class="ls-week__meal">Pizza night</span><span class="ls-week__note">Alex cooking</span></button></div></li>
 <li class="ls-week__day"><h3 class="ls-week__date"><span>Sun</span><span class="ls-week__dnum">29</span></h3><div class="ls-week__slots"><button class="ls-week__slot ls-week__slot--empty" type="button" aria-label="Add dinner on Sunday"><svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M12 5v14M5 12h14"/></svg>Add dinner</button></div></li>
+</ol>
+```
+
+On a phone on Thursday, with nothing planned Monday to Wednesday:
+
+```html
+<ol class="ls-week" aria-label="Week of 23 November">
+<li class="ls-week__fold"><button class="ls-week__fold-toggle" type="button" aria-expanded="false" aria-controls="day-mon day-tue day-wed"><svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="m6 9 6 6 6-6"/></svg><span><strong>Mon–Wed</strong> · nothing planned</span></button></li>
+<li class="ls-week__day ls-week__day--past ls-week__day--folded" id="day-mon"><h3 class="ls-week__date"><span>Mon</span><span class="ls-week__dnum">23</span></h3><div class="ls-week__slots"><button class="ls-week__slot ls-week__slot--empty" type="button" aria-label="Add dinner on Monday"><svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M12 5v14M5 12h14"/></svg>Add dinner</button></div></li>
+<li class="ls-week__day ls-week__day--past ls-week__day--folded" id="day-tue"><h3 class="ls-week__date"><span>Tue</span><span class="ls-week__dnum">24</span></h3><div class="ls-week__slots"><button class="ls-week__slot ls-week__slot--empty" type="button" aria-label="Add dinner on Tuesday"><svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M12 5v14M5 12h14"/></svg>Add dinner</button></div></li>
+<li class="ls-week__day ls-week__day--past ls-week__day--folded" id="day-wed"><h3 class="ls-week__date"><span>Wed</span><span class="ls-week__dnum">25</span></h3><div class="ls-week__slots"><button class="ls-week__slot ls-week__slot--empty" type="button" aria-label="Add dinner on Wednesday"><svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M12 5v14M5 12h14"/></svg>Add dinner</button></div></li>
+<li class="ls-week__day ls-week__day--today"><h3 class="ls-week__date"><span>Thu</span><span class="ls-week__dnum">26</span><span class="ls-badge ls-badge--accent">Today</span></h3><div class="ls-week__slots"><button class="ls-week__slot" type="button"><span class="ls-week__kind">Dinner</span><span class="ls-week__meal">Roast chicken</span></button></div></li>
 </ol>
 ```
 
@@ -1608,7 +1678,18 @@ A run of dated things as a row of days (#121), for a month's bills at a glance o
 
 ## Dialog
 
-A modal window over the current page. Record details (a bill, a transaction) and filtered lists opened from a summary ("3 bills due this week") open in a dialog, so closing it puts the user back where they were. From 1200px a record in a list opens in the list's Split pane instead. A multi-step flow or a form longer than one screen gets its own route.
+A modal window over the current page. A record you check or change in a moment (a bill, a transaction) and filtered lists opened from a summary ("3 bills due this week") open in a dialog, so closing it puts the user back where they were. From 1200px a record in a list opens in the list's Split pane instead. A record you read or work in, a multi-step flow and a form longer than one screen get their own route.
+
+Dialog or page (decided 2 December): the test is how long you stay. A record you check or change in a moment opens in a dialog over its list, so the list stays where it was; a record you read or work in for a while is a page one level down, which gets the top bar, the tab bar, Back to where you came from and an address worth sharing.
+
+| A dialog (a sheet on a phone, the Split pane from 1200px) | A page one level down |
+| --- | --- |
+| A bill, a transaction, a yearly cost, income | A recipe |
+| A shopping item, a board card, a meal slot | A project's board and its costs |
+| Filtered lists from a summary, confirms, pickers, Move to | Settings areas |
+| Forms that fit one screen (Add bill, Add income) | Forms longer than a screen and multi-step flows (New recipe, New project) |
+
+A link to one record from another page opens it the same way, whichever page the link is on (Navigation motion in App shell).
 
 `dialog.ls-dialog` opened with `showModal()`, holding `header.ls-dialog__header` (an `h2.ls-dialog__title` and a close button), `div.ls-dialog__body` and an optional `footer.ls-dialog__foot` for actions.
 
@@ -1617,6 +1698,7 @@ A modal window over the current page. Record details (a bill, a transaction) and
 - The body scrolls and the header and foot stay in view. The page behind does not scroll while the dialog is open.
 - Consumer provides: `aria-labelledby` pointing at the title, a close button with `aria-label="Close"` and a 16px Lucide `x` icon, and actions in the foot with the primary first, as in `ls-form__actions`. A form inside the body is an `ls-form`; its submit button sits in the foot with `form="<form id>"`.
 - Open state lives in the URL as a search param (`?bill=<id>`, Zod-validated), so a reload or a shared link reopens it. Opening pushes a history entry, and Back closes the dialog.
+- Opened by a link from another page (Today's Council tax), the link pushes the list's URL with the param and the same history state an in-app open sets, so closing pops back to the page the link was on and never leaves the user on a list they didn't ask for.
 - Escape, a click on the backdrop, the close button and Back all close it. The first three fire the dialog's `close` event. If the app opened the dialog by pushing a history entry (marked in history state), the `close` handler calls `history.back()` to pop that entry. Only when the dialog opened from a deep link or a reload, with no such state, does the handler replace the URL without the param. Either way history ends as it was before the dialog opened; pushing or replacing a URL after an in-app open leaves a duplicate entry, so Back returns to the same page. Set `closedby="any"` for the backdrop click. Where the browser lacks `closedby`, close the dialog when a click's target is the dialog element itself; the dialog has no padding, so that target is always the backdrop.
 - Focus: `showModal()` makes the rest of the page inert, so Tab stays inside the dialog. Focus moves to the first focusable element (the close button) or to the element with `autofocus`; put `autofocus` on the first field of a form. On close the browser returns focus to the element that opened the dialog. When it opened from a link with no trigger on the page, move focus to the page's `h1`.
 - When the opener has gone by the time the dialog closes (#128), such as a row the dialog's Remove deleted or a card its Move to sent to another column, focus moves to the same control on the row that took its place, else the page's `h1`. Before the command's change removes the row, keep `nextInPlace(row, opener, h1)` from `motion.js`, and focus it on `close` when `opener.isConnected` is false.
@@ -1842,7 +1924,7 @@ The top of every page, laid out the same everywhere: the area name or a back lin
 
 `header.ls-page-header` holds `div.ls-page-header__main` (with `div.ls-page-header__heading` and `div.ls-page-header__actions`) and optional tabs, `div.ls-tabs.ls-page-header__tabs`.
 
-- Area: `span.ls-page-header__area` with the top-level place ("Budget"), or `a.ls-page-header__area` with a 16px Lucide `chevron-left` and the parent's name ("Projects") on a page one level down.
+- Area: `span.ls-page-header__area` with the top-level place ("Budget"), or `a.ls-page-header__area` with a 16px Lucide `chevron-left` and the name of the page you came from ("Today", "Meals"), or the parent's ("Projects") on a page one level down you came to from nowhere (App shell, Back to where you came from).
 - Going one level down and back (brand book Motion pattern 4): the link into the page moves with the `ls-drill` view transition type and the back link, and the browser's Back to that parent, with `ls-back`. The router picks them from each route's depth (see Navigation motion in App shell), so a link arriving from another place fades through instead. At every width the new page slides over the old from the right in `motion-travel` and Back slides it off in `motion-base` (decided 9 November); only `ls-main` moves, so the sidebar and tab bar stay put beside it. Without a router, use `drillView`.
 
 ```ts
@@ -1855,11 +1937,13 @@ export function drillView(direction: "in" | "back", update: () => void) {
 
 - Title: `h1.ls-page-header__title`, the page's own name ("Bills", "Kitchen snagging"). One per page. On a phone it drops to 22px.
 - State: `p.ls-page-header__state`, one line of what is true now, from the API ("£924.50 still to pay in November · 1 overdue"). Status words follow the badge rules: a word, never colour alone. Leave it out if there is nothing to say.
-- Actions: at most one primary (`ls-btn--primary ls-page-header__primary`), and everything else under a More button (`ls-btn` with a Lucide `ellipsis` icon and `aria-label="More actions"`) that opens an `ls-popover--menu`. The primary is the last action, followed only by the account button.
+- Actions: at most one primary (`ls-btn--primary ls-page-header__primary`), led by its 16px Lucide icon (`plus` for Add), and everything else under a More button (`ls-btn` with a Lucide `ellipsis` icon and `aria-label="More actions"`) that opens an `ls-popover--menu`. The primary is the last action, followed only by the account button.
 - Account: `button.ls-page-header__account` holding an `ls-avatar` with the member's initial, opening an `ls-popover--menu` with their name, Settings and Sign out. It shows on a phone; where the page has an `ls-nav` sidebar, the sidebar holds the account and the button hides above 640px.
 - Tabs: an `ls-tabs` row of the page's views (Overview, Bills, Yearly costs), each a route. The row scrolls sideways if the tabs don't fit.
 - Desktop shows everything in this order with nothing sticky.
-- Phone (640px and below): only the tab row is sticky, 44px tall, at the top of the screen; the area, title, state and actions scroll away once read. A page without tabs has no sticky row. With an `ls-tabbar`, the primary action floats above the bar at the bottom right as a `fab-height` (48px) pill, in thumb reach, and moves up while a toast shows. The bundle then pads the page's end by the button's height and `space-4` as well as the bar's, so the last line and its links scroll clear of it (#94). Header buttons are 44px.
+- Phone (640px and below): only the tab row is sticky, 44px tall, at the top of the screen; the area, title, state and actions scroll away once read. A page without tabs has no sticky row. With an `ls-tabbar`, the primary action floats above the bar at the bottom right in thumb reach, and moves up while a toast shows. With its icon it is a round `fab-height` (56px) button showing only the 24px icon, so it covers as little of the rows as it can (#156); its words stay in the button as its name, so a screen reader still hears "Add bill". A primary without an icon stays a 56px pill with its words. The bundle then pads the page's end by the button's height and `space-4` as well as the bar's, so the last line and its links scroll clear of it (#94). Header buttons are 44px.
+- Stepping aside on a phone (#156, brand book Motion pattern 3): `stepAside(button)` from `motion.js` adds `ls-page-header__primary--away` while the page scrolls down, and the button drops behind the tab bar and fades over `motion-base`, so it never sits on a row's own action (Mark paid) while you read down the list. Any scroll up brings it back, as do reaching the end of the page, where the padding already clears it, and focusing it. Scrolls under `STEP_ASIDE_JITTER_PX` (8px) do nothing. Under reduced motion it fades where it stands over `motion-fade`. Call it only where the button floats, at 640px and below with a tab bar.
+- Empty pages: when the page's empty state offers the same command ("Add your first bill"), mark it `ls-empty--start` (Empty state) and the bundle hides the floating primary on a phone, so the one way to start isn't shown twice.
 - The sticky row needs the header's parent to be the scrolling page content, with no `overflow` set on the elements between them.
 
 Menus (`ls-popover ls-popover--menu`, `popover="auto"`, opened by a `popovertarget` button) hold `p.ls-menu__label` and `p.ls-menu__meta` for a heading, `a.ls-menu__item` or `button.ls-menu__item` rows (44px on a phone or touch screen), `hr.ls-menu__sep` between groups, and `ls-menu__item--danger` for Sign out or Delete. They are plain links and buttons reached with Tab, so they take no `role="menu"`. The popover rules apply: Escape and a click outside close it and focus returns to the button.
@@ -1872,7 +1956,7 @@ Example markup:
 <div class="ls-page-header__heading"><span class="ls-page-header__area">Budget</span><h1 class="ls-page-header__title">Bills</h1><p class="ls-page-header__state"><strong>£924.50</strong> still to pay in November · 1 overdue</p></div>
 <div class="ls-page-header__actions">
 <button class="ls-btn" type="button" aria-label="More actions" popovertarget="bills-more"><svg aria-hidden="true" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="5" cy="12" r="1"/><circle cx="12" cy="12" r="1"/><circle cx="19" cy="12" r="1"/></svg></button>
-<button class="ls-btn ls-btn--primary ls-page-header__primary" type="button">Add bill</button>
+<button class="ls-btn ls-btn--primary ls-page-header__primary" type="button"><svg aria-hidden="true" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M12 5v14M5 12h14"/></svg>Add bill</button>
 <button class="ls-page-header__account" type="button" aria-label="Account: Alex" popovertarget="account"><span class="ls-avatar" aria-hidden="true">A</span></button>
 </div>
 </div>
@@ -1895,9 +1979,9 @@ A page one level down, with no tabs:
 
 ### Top bar
 
-On a phone, a page one level down (a bill, a project) has no sticky tab row, so once its header scrolls away nothing says where you are. `div.ls-topbar` is the first child of `main.ls-main`, before the page header, and shows at 640px and below only (#123).
+On a phone, a page one level down (a recipe, a board) has no sticky tab row, so once its header scrolls away nothing says where you are. `div.ls-topbar` is the first child of `main.ls-main`, before the page header, and shows at 640px and below only (#123).
 
-- It holds `a.ls-topbar__back` (a 22px Lucide `chevron-left`, `aria-label="Back to Bills"`, the same link as the header's area) when the page has a parent, and `p.ls-topbar__title` with the page's `h1` text and `aria-hidden="true"`, since the `h1` is already read. A top-level page can have one too, with only the title.
+- It holds `a.ls-topbar__back` (a 22px Lucide `chevron-left`, `aria-label="Back to Bills"`, the same link as the header's area) when the page has a way back: the page you came from, else its parent. Name where it goes in it as `span.ls-topbar__parent` ("‹ Today", "‹ Projects", then drop the `aria-label`, since the words name the link): the header's own area link then hides, so the page shows one way back. The parent's name shows in full up to 40% of the screen, and a longer one ends in an ellipsis; the compact title takes the space between. Then `p.ls-topbar__title` with the page's `h1` text and `aria-hidden="true"`, since the `h1` is already read. A top-level page can have one too, with only the title.
 - It sticks at the top, 44px tall, and a tab row sticks under it. The title is 17px and centred. It is the page's, so it moves with the page when you drill in or go back; the shell never holds it.
 - Motion (brand book pattern 4): `compactTitle(bar, h1)` from `motion.js` adds `ls-topbar--titled` once the large title has scrolled under the bar, and the compact title rises 8px as it fades in over `motion-quick`, with a hairline under the bar (decided 28 November). Scrolling back down reverses it. Under reduced motion it appears at once.
 
@@ -1908,7 +1992,17 @@ import { compactTitle } from "@jameswilson1996/ui-tokens/motion.js";
 useEffect(() => compactTitle(barRef.current!, titleRef.current!), []);
 ```
 
+```ts
+import { stepAside } from "@jameswilson1996/ui-tokens/motion.js";
+
+const floats = matchMedia("(max-width: 640px)");
+
+// In the page header's effect: only where the primary floats over the tab bar.
+useEffect(() => (floats.matches ? stepAside(primaryRef.current!) : undefined), []);
+```
+
 ```html
+<div class="ls-topbar"><a class="ls-topbar__back" href="#"><svg aria-hidden="true" width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="m15 18-6-6 6-6"/></svg><span class="ls-topbar__parent">Projects</span></a><p class="ls-topbar__title" aria-hidden="true">Kitchen snagging</p></div>
 <div class="ls-topbar"><a class="ls-topbar__back" href="#" aria-label="Back to Bills"><svg aria-hidden="true" width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="m15 18-6-6 6-6"/></svg></a><p class="ls-topbar__title" aria-hidden="true">Council tax</p></div>
 ```
 
@@ -1947,6 +2041,8 @@ A photo at a fixed shape (#124), ahead of Recipes' photos: `div.ls-media` holdin
 - Failed: `ls-media--failed` shows the icon and "Photo didn't load" on `surface-sunken`, never a broken-image glyph. In a row's lead only the icon shows. The `img` stays, so its alt text is still read.
 - Dark theme dims photos to 88% (`media-dim`) so they don't glare beside dark surfaces.
 - Radius by where it sits: `radius-md` alone; a 44px square with `radius-sm` in an `ls-list__lead`; as the first child of an `ls-card` it runs to the card's top and side edges as its cover.
+- A list where some rows have a photo and some don't (#157): a row without one keeps an empty `div.ls-list__lead.ls-list__lead--empty`, 44px wide, so every title starts at the same place. Don't fill it with a placeholder picture or icon. A list where no row has a photo has no leads.
+- A record's own photo (#157): a recipe's photo goes in its page header, as `ls-media ls-media--wide` straight after the `h1` and before the state line, inside `ls-page-header__heading`. It is as wide as the heading, held to 40rem on desktop, and the actions stay beside the heading as usual. It is the same photo as the record's card, so it takes `alt=""` when the title says what it is.
 - Alt text says what the photo shows that the words beside it don't: "Lasagne in a blue dish, the top browned", never "Image of" or the file name. A photo that only repeats the title next to it, such as a recipe card's cover above its name, is decoration: `alt=""`. A photo the member uploaded and that carries meaning, such as a receipt, gets the alt text they give, or the record's name.
 
 ```ts
@@ -1960,12 +2056,20 @@ useEffect(() => revealImage(imgRef.current!), [src]);
 <div class="ls-media ls-media--wide ls-media--failed" style="max-width: 280px"><img src="" alt="The finished kitchen, with the new tiles" width="640" height="360" loading="lazy" decoding="async"><span class="ls-media__failed" aria-hidden="true"><svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M10.41 10.41a2 2 0 1 1-2.83-2.83"/><path d="M13.5 13.5 6 21"/><path d="M18 12l3 3"/><path d="M3.59 3.59A1.99 1.99 0 0 0 3 5v14a2 2 0 0 0 2 2h14c.55 0 1.052-.22 1.41-.59"/><path d="M21 15V5a2 2 0 0 0-2-2H9"/><path d="m2 2 20 20"/></svg><span>Photo didn't load</span></span></div>
 ```
 
+A list with one row that has no photo, and a recipe's photo in its header:
+
+```html
+<ul class="ls-list"><li class="ls-list__row"><div class="ls-list__lead"><div class="ls-media ls-media--square ls-media--loaded" style="--ls-media-tone: #b5683a"><img src="data:image/gif;base64,R0lGODlhAQABAIAAAP///wAAACH5BAEAAAAALAAAAAABAAEAAAICRAEAOw==" alt="" width="88" height="88"></div></div><div class="ls-list__main"><a class="ls-list__title" href="#">Lasagne</a><p class="ls-list__meta">1 hr 20 min · Serves 6</p></div></li><li class="ls-list__row"><div class="ls-list__lead ls-list__lead--empty"></div><div class="ls-list__main"><a class="ls-list__title" href="#">Weeknight dal</a><p class="ls-list__meta">35 min · Serves 4</p></div></li></ul>
+<header class="ls-page-header"><div class="ls-page-header__main"><div class="ls-page-header__heading"><a class="ls-page-header__area" href="#"><svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="m15 18-6-6 6-6"/></svg>Recipes</a><h1 class="ls-page-header__title">Lasagne</h1><div class="ls-media ls-media--wide ls-media--loaded" style="--ls-media-tone: #b5683a"><img src="data:image/gif;base64,R0lGODlhAQABAIAAAP///wAAACH5BAEAAAAALAAAAAABAAEAAAICRAEAOw==" alt="" width="640" height="360"></div><p class="ls-page-header__state">1 hr 20 min · Serves 6</p></div><div class="ls-page-header__actions"><button class="ls-btn ls-btn--primary ls-page-header__primary" type="button"><svg aria-hidden="true" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="4" width="18" height="18" rx="2"/><path d="M16 2v4M8 2v4M3 10h18"/></svg>Plan it</button></div></div></header>
+```
+
 ## Empty state
 
-What a list or page shows when there is nothing in it yet. `div.ls-empty` holds an optional 32px Lucide icon (`aria-hidden="true"`), `p.ls-empty__text` and `div.ls-empty__actions`.
+What a list or page shows when there is nothing in it yet. `div.ls-empty` holds an optional 32px Lucide icon (`aria-hidden="true"`) as its first child, `p.ls-empty__text` and `div.ls-empty__actions`. Only that direct icon is sized; an icon inside an action keeps the button's 16px.
 
 - Text: one or two sentences that say what appears here or why it is empty: "Bills you add appear here." The product may speak as "we" ("We'll list next week's meals here once you plan them."). No exclamation marks, no "Nothing to see here", no illustrations.
 - One action, the way to start: an `ls-btn` with the same command as the page header's primary ("Add bill"). It stays a default button because the header already holds the page's one primary. An optional second step is a plain link ("Import a statement").
+- Mark that first-use state `ls-empty--start`: on a phone, where the primary would float over it, the bundle hides the floating primary, so the page offers one way to start (Page header). Leave the modifier off "Filtered to nothing" and Done, where the primary still applies.
 - Filtered to nothing: say so and offer the way back: "No bills match these filters." with a "Clear filters" button. Don't show the first-use text, because the list isn't empty.
 - An empty section inside a card (no meals today) is one line of `ink-muted` text, not an `ls-empty`.
 - It sits where the list would be, inside the same width. Actions are 44px on a phone.
@@ -1975,7 +2079,7 @@ Example markup:
 
 ```html
 <div class="ls-stack">
-<div class="ls-empty"><svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="4" width="18" height="18" rx="2"/><path d="M16 2v4M8 2v4M3 10h18"/></svg><p class="ls-empty__text">Bills you add appear here, with what is due this month at the top.</p><div class="ls-empty__actions"><button class="ls-btn" type="button">Add bill</button><a href="#">Import a statement</a></div></div>
+<div class="ls-empty ls-empty--start"><svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="4" width="18" height="18" rx="2"/><path d="M16 2v4M8 2v4M3 10h18"/></svg><p class="ls-empty__text">Bills you add appear here, with what is due this month at the top.</p><div class="ls-empty__actions"><button class="ls-btn" type="button">Add bill</button><a href="#">Import a statement</a></div></div>
 <div class="ls-empty ls-empty--done"><svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10" pathLength="1"/><path d="m9 12 2 2 4-4" pathLength="1"/></svg><p class="ls-empty__text">Every bill this month is paid.</p></div>
 <div class="ls-empty"><p class="ls-empty__text">No bills match these filters.</p><div class="ls-empty__actions"><button class="ls-btn" type="button">Clear filters</button></div></div>
 </div>
@@ -2381,7 +2485,7 @@ The drag code ships in `@jameswilson1996/ui-tokens/motion.js`, with types. Impor
 - `capture(listOrElements, exclude?)` and `slideFrom(captured)`: the same slide in two steps, for when the app doesn't move the DOM itself. In React, call `capture` before the state change and `slideFrom` in a layout effect; key the rows by id so React keeps their elements.
 - `settle(held, drop)`: on release, `drop()` takes the item out of `ls-lifted` and puts it where the slot was, and the item slides from where it was let go into its place over `motion-base`.
 - `pressToLift(el, lift)`: for a card with no handle, and for a row's `ls-drag-handle`. A mouse (main button) lifts at once; touch lifts after 350ms with a 15ms vibration, and moving more than 8px first cancels it, since the finger is scrolling. Once a touch has lifted it, the helper cancels the finger's `touchmove` until it is raised, so the page stays still under the drag. Returns a function that removes it.
-- `scrollNearEdge(scroller, { x, y }, insets?)`: while the pointer is within 48px of an edge of the scroller's visible part, scrolls it that way on either axis, faster the nearer the edge; returns whether it scrolled. Pass `document.scrollingElement` for the page. The visible part is where the content actually shows (#83): above a fixed `ls-tabbar` and below the page header's tab row while it is stuck to the top (a board's column tabs on a phone). So a held row scrolls the page down before it reaches the tab bar, and over a stuck tab it doesn't scroll, since holding there is for the tab. For another bar the app keeps on screen, pass `insets` (`{ top, bottom }` in px from the viewport's edges).
+- `scrollNearEdge(scroller, { x, y }, insets?)`: while the pointer is within 48px of an edge of the scroller's visible part, scrolls it that way on either axis, faster the nearer the edge; returns whether it scrolled. Pass `document.scrollingElement` for the page. The visible part is where the content actually shows (#83): above a fixed `ls-tabbar` and below whatever is stuck to the top: an `ls-topbar`, and the page header's tab row stuck at the top or under the top bar (a board's column tabs on a phone, #152). So a held row scrolls the page down before it reaches the tab bar, and over a stuck tab it doesn't scroll, since holding there is for the tab. For another bar the app keeps on screen, pass `insets` (`{ top, bottom }` in px from the viewport's edges).
 - `scrollWhileHeld(scrollers, pointer, onScroll, insets?)`: from pick-up to release, runs `scrollNearEdge` on every animation frame for each scroller with the pointer's last position, so it keeps scrolling while the pointer rests, and calls `onScroll` to place the slot again after a scroll. Pass the list or board when it scrolls itself, then `document.scrollingElement`, so a row held near the top or bottom of the screen scrolls a long `ls-list` or a tall column. Returns a function that stops it. Edge scrolling runs under reduced motion, because the user is moving it.
 
 ```ts

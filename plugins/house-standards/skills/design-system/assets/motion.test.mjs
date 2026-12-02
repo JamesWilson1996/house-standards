@@ -44,6 +44,8 @@ import {
   FLICK_MIN_PX,
   FLICK_PX_PER_MS,
   compactTitle,
+  stepAside,
+  STEP_ASIDE_JITTER_PX,
   revealImage,
   SPLIT_QUERY,
 } from "./motion.js";
@@ -99,6 +101,7 @@ beforeEach(() => {
   };
   globalThis.getComputedStyle = (el) => ({
     position: el?.position ?? "static",
+    top: el?.cssTop ?? "0px",
     display: el?.display ?? "block",
     getPropertyValue: (name) => ({ "--motion-base": motionBase, "--ease-enter": EASING })[name] ?? "",
   });
@@ -365,6 +368,37 @@ test("scrollNearEdge measures from the viewport's top while the tab row is furth
   page.scrollTop = VIEWPORT.height;
   assert.equal(scrollNearEdge(page, { x: 200, y: 1 }), true);
   bars[".ls-page-header__tabs"] = Object.assign(tabRow(0), { position: "static" });
+  assert.equal(scrollNearEdge(page, { x: 200, y: 1 }), true);
+});
+
+const TOP_BAR_HEIGHT = 44;
+const topBar = () => Object.assign(new FakeElement({ top: 0, width: VIEWPORT.width, height: TOP_BAR_HEIGHT }), { position: "sticky" });
+// The bundle sticks a page's tab row under an ls-topbar at top: 44px.
+const tabRowUnderBar = (top) => Object.assign(tabRow(top), { cssTop: `${TOP_BAR_HEIGHT}px` });
+
+test("scrollNearEdge starts the top zone below an ls-topbar and the tab row stuck under it (#152)", () => {
+  bars[".ls-topbar"] = topBar();
+  bars[".ls-page-header__tabs"] = tabRowUnderBar(TOP_BAR_HEIGHT);
+  page.scrollTop = VIEWPORT.height;
+  // A hold over the bar or the tab row belongs to them, not to the page.
+  assert.equal(scrollNearEdge(page, { x: 200, y: TOP_BAR_HEIGHT / 2 }), false);
+  assert.equal(scrollNearEdge(page, { x: 200, y: TOP_BAR_HEIGHT + TAB_ROW_HEIGHT / 2 }), false);
+  assert.equal(scrollNearEdge(page, { x: 200, y: TOP_BAR_HEIGHT + TAB_ROW_HEIGHT + 1 }), true);
+  assert.ok(page.scrollTop < VIEWPORT.height);
+});
+
+test("scrollNearEdge starts the top zone below an ls-topbar alone, and skips a tab row not yet stuck under it (#152)", () => {
+  bars[".ls-topbar"] = topBar();
+  page.scrollTop = VIEWPORT.height;
+  assert.equal(scrollNearEdge(page, { x: 200, y: TOP_BAR_HEIGHT / 2 }), false);
+  assert.equal(scrollNearEdge(page, { x: 200, y: TOP_BAR_HEIGHT + 1 }), true);
+  bars[".ls-page-header__tabs"] = tabRowUnderBar(300);
+  assert.equal(scrollNearEdge(page, { x: 200, y: TOP_BAR_HEIGHT + 1 }), true);
+});
+
+test("scrollNearEdge ignores an ls-topbar hidden above 640px", () => {
+  bars[".ls-topbar"] = Object.assign(new FakeElement({ top: 0, width: 0, height: 0 }), { position: "sticky" });
+  page.scrollTop = VIEWPORT.height;
   assert.equal(scrollNearEdge(page, { x: 200, y: 1 }), true);
 });
 
@@ -1419,6 +1453,78 @@ test("compactTitle shows the bar's title once the large title has gone under the
   } finally {
     delete globalThis.IntersectionObserver;
   }
+});
+
+// ---------- The floating primary steps aside (#156) ----------
+
+const AWAY = "ls-page-header__primary--away";
+// A page three screens long, with the document as the scroll event's target, as in a browser.
+const scrollablePage = () => {
+  const events = new EventTarget();
+  Object.assign(document, {
+    addEventListener: events.addEventListener.bind(events),
+    removeEventListener: events.removeEventListener.bind(events),
+    activeElement: null,
+  });
+  return (to) => {
+    page.scrollTop = to;
+    events.dispatchEvent(new Event("scroll"));
+  };
+};
+
+test("stepAside moves the floating primary away while the page scrolls down and brings it back on the way up", () => {
+  const scrollTo = scrollablePage();
+  const button = new FakeNode();
+  stepAside(button);
+  scrollTo(200);
+  assert.equal(button.classList.contains(AWAY), true);
+  scrollTo(120);
+  assert.equal(button.classList.contains(AWAY), false);
+});
+
+test("stepAside ignores a scroll smaller than the jitter allowance", () => {
+  const scrollTo = scrollablePage();
+  const button = new FakeNode();
+  stepAside(button);
+  scrollTo(STEP_ASIDE_JITTER_PX - 1);
+  assert.equal(button.classList.contains(AWAY), false);
+  scrollTo(STEP_ASIDE_JITTER_PX * 2);
+  assert.equal(button.classList.contains(AWAY), true);
+  scrollTo(STEP_ASIDE_JITTER_PX * 2 - 1);
+  assert.equal(button.classList.contains(AWAY), true);
+});
+
+test("stepAside brings the primary back at the end of the page, where the shell's padding clears it", () => {
+  const scrollTo = scrollablePage();
+  const button = new FakeNode();
+  stepAside(button);
+  scrollTo(VIEWPORT.height);
+  assert.equal(button.classList.contains(AWAY), true);
+  scrollTo(VIEWPORT.height * 2);
+  assert.equal(button.classList.contains(AWAY), false);
+});
+
+test("stepAside never hides the primary while it has focus, and focusing it brings it back", () => {
+  const scrollTo = scrollablePage();
+  const button = new FakeNode();
+  stepAside(button);
+  scrollTo(200);
+  button.dispatchEvent(new Event("focus"));
+  assert.equal(button.classList.contains(AWAY), false);
+  document.activeElement = button;
+  scrollTo(400);
+  assert.equal(button.classList.contains(AWAY), false);
+});
+
+test("stepAside's cleanup stops listening and leaves the primary shown", () => {
+  const scrollTo = scrollablePage();
+  const button = new FakeNode();
+  const stop = stepAside(button);
+  scrollTo(200);
+  stop();
+  assert.equal(button.classList.contains(AWAY), false);
+  scrollTo(400);
+  assert.equal(button.classList.contains(AWAY), false);
 });
 
 const fakeImage = ({ complete = false, naturalWidth = 0, src = "lasagne.jpg" } = {}) => {
