@@ -349,6 +349,39 @@ test("scrollNearEdge starts the page's bottom zone above the tab bar (#83)", () 
   assert.equal(scrollNearEdge(page, { x: 200, y: barTop - EDGE_ZONE_PX - 1 }), false);
 });
 
+// The dock on the tab bar: 60px, right above it.
+const DOCK_HEIGHT = 60;
+const dockOf = (props = {}) =>
+  Object.assign(new FakeElement({ top: VIEWPORT.height - TABBAR_HEIGHT - DOCK_HEIGHT, width: VIEWPORT.width, height: DOCK_HEIGHT }), { position: "fixed", ...props });
+
+test("scrollNearEdge starts the bottom zone above a docked quick add, and ignores one still in the page (#161)", () => {
+  bars = { ".ls-tabbar": tabBar(), ".ls-quickadd--dock": dockOf() };
+  const dockTop = VIEWPORT.height - TABBAR_HEIGHT - DOCK_HEIGHT;
+  assert.equal(scrollNearEdge(page, { x: 200, y: dockTop - EDGE_ZONE_PX - 1 }), false);
+  assert.equal(scrollNearEdge(page, { x: 200, y: dockTop - 10 }), true);
+  page.scrollTop = 0;
+  bars[".ls-quickadd--dock"] = dockOf({ position: "static" });
+  assert.equal(scrollNearEdge(page, { x: 200, y: dockTop - 10 }), false);
+});
+
+test("scrollNearEdge starts above running timers docked across a phone, and ignores them in a wide window's corner (#165)", () => {
+  const top = VIEWPORT.height - 200;
+  bars = { ".ls-tabbar": tabBar(), ".ls-timerbar": Object.assign(new FakeElement({ left: 12, top, width: VIEWPORT.width - 24, height: 60 }), { position: "fixed" }) };
+  assert.equal(scrollNearEdge(page, { x: 200, y: top - 10 }), true);
+  page.scrollTop = 0;
+  bars = { ".ls-timerbar": Object.assign(new FakeElement({ left: 240, top, width: 150, height: 60 }), { position: "fixed" }) };
+  assert.equal(scrollNearEdge(page, { x: 200, y: top - 10 }), false);
+});
+
+test("scrollNearEdge starts the top zone below a header bar stuck under the tab row (#169)", () => {
+  const BAR_HEIGHT = 64;
+  const bar = Object.assign(new FakeElement({ top: TAB_ROW_HEIGHT, width: VIEWPORT.width, height: BAR_HEIGHT }), { position: "sticky", cssTop: `${TAB_ROW_HEIGHT}px` });
+  bars = { ".ls-page-header__tabs": tabRow(0), ".ls-page-header__bar": bar };
+  page.scrollTop = 500;
+  assert.equal(scrollNearEdge(page, { x: 200, y: TAB_ROW_HEIGHT + 20 }), false);
+  assert.equal(scrollNearEdge(page, { x: 200, y: TAB_ROW_HEIGHT + BAR_HEIGHT + 10 }), true);
+});
+
 test("scrollNearEdge ignores a tab bar that is hidden above 640px", () => {
   bars[".ls-tabbar"] = new FakeElement({ top: 0, width: 0, height: 0 });
   assert.equal(scrollNearEdge(page, { x: 200, y: VIEWPORT.height - EDGE_ZONE_PX - 1 }), false);
@@ -676,6 +709,45 @@ test("placeMarker adds a tab row's sideways scroll, since the underline is place
   for (const option of options) option.left -= 60;
   placeMarker(marker, options[2]);
   assert.equal(marker.style.props["--ls-marker-x"], "198px");
+});
+
+// A tab row 300px wide holding 700px of tabs, which records how it was asked to scroll.
+const wideTabRow = () => {
+  const { box, marker } = control();
+  Object.assign(box, { scrollWidth: 700, clientWidth: 300, scrolls: [], scrollTo(options) { this.scrolls.push(options); this.scrollLeft = options.left; } });
+  return { box, marker };
+};
+const tabAt = (x, width = 90) => new FakeNode({ left: 21 + x, top: 103, width, height: 30 });
+
+test("placeMarker scrolls a tab row so the current tab is in view, with a little of its neighbour (#177)", () => {
+  const { box, marker } = wideTabRow();
+  placeMarker(marker, tabAt(395));
+  assert.deepEqual(box.scrolls, [{ left: 395 + 90 + 24 - 300, behavior: "instant" }]);
+});
+
+test("placeMarker stops at the row's ends, and leaves a row alone whose current tab is in view (#177)", () => {
+  const last = wideTabRow();
+  placeMarker(last.marker, tabAt(610));
+  assert.equal(last.box.scrollLeft, 400);
+  const first = wideTabRow();
+  placeMarker(first.marker, tabAt(0));
+  assert.deepEqual(first.box.scrolls, []);
+});
+
+test("placeMarker scrolls smoothly to a newly chosen tab, and at once under reduced motion (#177)", (t) => {
+  const runFrame = withFrames(t);
+  let reduced = false;
+  globalThis.matchMedia = () => ({ matches: reduced });
+  t.after(() => delete globalThis.matchMedia);
+  for (const behavior of ["smooth", "instant"]) {
+    reduced = behavior === "instant";
+    const { box, marker } = wideTabRow();
+    placeMarker(marker, tabAt(0));
+    placeMarker(marker, tabAt(395));
+    runFrame();
+    runFrame();
+    assert.equal(box.scrolls.at(-1).behavior, behavior);
+  }
 });
 
 test("placeMarker does nothing without a current option", () => {
@@ -1567,5 +1639,13 @@ test("revealImage shows the failed state for an error or a broken cached image, 
 test("SPLIT_QUERY is the width bundle.css opens the split pane at (#122)", () => {
   const bundle = readFileSync(new URL("./bundle.css", import.meta.url), "utf8");
   assert.equal(SPLIT_QUERY, "(min-width: 1200px)");
-  assert.ok(bundle.includes(`@media ${SPLIT_QUERY} {\n  .ls-main:has(.ls-split)`) || bundle.includes(`@media ${SPLIT_QUERY} {\r\n  .ls-main:has(.ls-split)`));
+  assert.ok(bundle.includes(`@media ${SPLIT_QUERY} {\n  .ls-split {`) || bundle.includes(`@media ${SPLIT_QUERY} {\r\n  .ls-split {`));
+});
+
+// ---------- #179: the tokens for a drawing that moves ----------
+test("motion-draw and motion-settle are for a drawing's parts, and stop under reduced motion", () => {
+  const { motion } = JSON.parse(readFileSync(new URL("./tokens.json", import.meta.url), "utf8"));
+  const byName = Object.fromEntries(motion.tokens.map((token) => [token.name, token]));
+  assert.deepEqual([byName["motion-draw"].value, byName["motion-draw"].reducedMotion], ["400ms", "0ms"]);
+  assert.deepEqual([byName["motion-settle"].value, byName["motion-settle"].reducedMotion], ["600ms", "0ms"]);
 });

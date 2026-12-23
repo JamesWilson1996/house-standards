@@ -39,7 +39,7 @@ export interface EdgeInsets {
 
 /**
  * Scrolls `scroller` (document.scrollingElement for the page) while `pointer` is near its edge. The zones start above a fixed
- * ls-tabbar, below a stuck page header tab row, and inside `insets`. Returns whether it scrolled.
+ * ls-tabbar and anything docked on it (ls-quickadd--dock, ls-timerbar), below a stuck page header tab row or bar, and inside `insets`. Returns whether it scrolled.
  */
 export declare function scrollNearEdge(scroller: Element, pointer: Point, insets?: EdgeInsets): boolean;
 
@@ -65,7 +65,8 @@ export declare function navigationMotion(from: PagePlace, to: PagePlace): Naviga
 /** How long a toast stays, in ms: the motion-toast token. */
 export declare const TOAST_MS: number;
 
-/** Places a control's span.ls-marker on its current option (ls-segmented, ls-tabs), measured in the control's own coordinates. Slides over motion-base, starting two animation frames later; jumps at once the first time and when `animate` is false. */
+/** Places a control's span.ls-marker on its current option (ls-segmented, ls-tabs), measured in the control's own coordinates. Slides over motion-base, starting two animation frames later; jumps at once the first time and when `animate` is false.
+ * In a row that scrolls sideways it also brings the current option into view, with 24px of the next one showing (#177). */
 export declare function placeMarker(marker: HTMLElement, current: Element | null, options?: { animate?: boolean }): void;
 
 /** Calls `onTimeout` after TOAST_MS, holding the timer and the countdown line (ls-toast--held) while a mouse is over the toast or focus is inside. With `keep` it never times out (ls-toast--kept). Returns a stop function. */

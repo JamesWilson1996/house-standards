@@ -113,7 +113,7 @@ test("a pressed toggle button looks chosen like a chip, and keeps a system colou
 
 test("toasts stand above the selection bar, on a phone and on wider screens (#154)", () => {
   bundleHas(
-    ":root:has(.ls-selectbar) .ls-toasts { bottom: calc(var(--space-5) + env(safe-area-inset-bottom) + var(--toast-min-height) + var(--space-2)); }",
+    ":root:has(.ls-selectbar) .ls-toasts { bottom: calc(var(--space-5) + env(safe-area-inset-bottom) + var(--ls-timers-room, 0px) + var(--toast-min-height) + var(--space-2)); }",
     "bottom: calc(var(--tabbar-height) + env(safe-area-inset-bottom) + var(--space-2) + var(--ls-above-tabbar, 0px) + var(--toast-min-height) + var(--space-2)); }",
   );
 });
@@ -127,8 +127,8 @@ test("on a phone the floating primary is round when it has an icon, steps aside 
   const bundle = bundleHas(
     ":root:has(.ls-tabbar) .ls-page-header__primary:has(> svg) { width: var(--fab-height); padding: 0; gap: 0; border-radius: 50%; font-size: 0; }",
     ":root:has(.ls-tabbar) .ls-page-header__primary.ls-page-header__primary--away { translate: 0 calc(",
-    ":root:has(.ls-tabbar):has(.ls-empty--start) .ls-page-header__primary { display: none; }",
-    ":root:has(.ls-tabbar):has(.ls-quickadd--dock) { --ls-above-tabbar: var(--dock-height);",
+    ":root:has(.ls-tabbar):has(.ls-empty--start, .ls-blank--start) .ls-page-header__primary { display: none; }",
+    ":root:has(.ls-tabbar):has(.ls-quickadd--dock) { --ls-dock-room: var(--dock-height); }",
     ":root:has(.ls-tabbar) .ls-quickadd--dock { position: fixed;",
   );
   inside(bundle, "@media (max-width: 640px) and (prefers-reduced-motion: reduce)", ".ls-page-header__primary.ls-page-header__primary--away { translate: none; }");
@@ -153,4 +153,48 @@ test("a top bar that names its parent replaces the header's area link, and an em
     ".ls-main:has(> .ls-topbar .ls-topbar__parent) a.ls-page-header__area { display: none; }",
     ".ls-list__lead--empty { width: 44px; }",
   );
+});
+
+// ---------- 1.16.0 ----------
+test("today's date in the week is a filled circle on a phone, and the end days round to the week's corners (#168, #172)", () => {
+  const bundle = read("bundle.css");
+  assert.ok(bundle.includes(".ls-week { --ls-week-corner: calc(var(--radius-lg) - 1px); }"));
+  assert.match(bundle, /@media \(max-width: 1099px\) \{[\s\S]*?\.ls-week__day--today \.ls-week__dnum \{ background: var\(--accent\); color: var\(--on-accent\); \}/);
+});
+
+test("a checkbox and a switch keep their size beside long text (#176), and a drag handle has room for its icon (#167)", () => {
+  const bundle = read("bundle.css");
+  for (const control of [".ls-check input", ".ls-switch input"]) assert.ok(bundle.includes(`${control} { appearance: none; flex: none;`), control);
+  assert.match(bundle, /\.ls-list__lead > \.ls-drag-handle \{[^}]*padding-inline: 0;/);
+});
+
+test("running timers have one height, in the tokens, that everything above them reads (#165)", () => {
+  const { size } = JSON.parse(read("tokens.json"));
+  const names = size.tokens.map((token) => token.name);
+  assert.ok(names.includes("timer-height"));
+  const bundle = read("bundle.css");
+  assert.match(bundle, /--ls-timers-room: calc\(var\(--ls-timers-height\) \+ var\(--space-2\)\);/);
+  assert.match(bundle, /\.ls-toasts \{[^}]*var\(--ls-timers-room, 0px\)/);
+  assert.match(bundle, /\.ls-selectbar \{[^}]*var\(--ls-timers-room, 0px\)/);
+  assert.ok(bundle.includes(".ls-timerbar { view-transition-name: ls-timerbar; }"));
+});
+
+test("a page with a board, an open split or a wide table stops at wide-width (#170)", () => {
+  const bundle = read("bundle.css");
+  assert.ok(bundle.includes(":root:has(.ls-main--wide, .ls-main .ls-board) { --ls-page-width: var(--wide-width); }"));
+  assert.doesNotMatch(bundle, /\.ls-main[^{]*\{ max-width: none; \}/);
+});
+
+test("an open list undoes the corners its rows get in a box, so its rules come later (#178)", () => {
+  const bundle = read("bundle.css");
+  assert.ok(bundle.indexOf(".ls-list--open > .ls-list__row {") > bundle.indexOf(".ls-list__row:only-child {"));
+});
+
+test("a finished step's tick is sage, and one that selects a row stays lilac (#179)", () => {
+  assert.ok(read("bundle.css").includes(":is(.ls-checklist, .ls-list__row--done) .ls-check:not(.ls-list__select) input:checked { background: var(--success-ink); border-color: var(--success-ink); }"));
+});
+
+test("a line drawing keeps its line and drops its fills in forced colours (#179)", () => {
+  const bundle = read("bundle.css");
+  assert.ok(bundle.indexOf("--art-a: Canvas; --art-b: Canvas; --art-paper: Canvas;") > bundle.indexOf(".ls-art--swap { --art-a: var(--accent-soft-pressed)"));
 });

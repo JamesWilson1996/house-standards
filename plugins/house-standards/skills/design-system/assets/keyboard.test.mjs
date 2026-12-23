@@ -111,6 +111,63 @@ test("enterMovesOn's cleanup removes the listener", () => {
   assert.equal(form.has("keydown"), false);
 });
 
+// A form in a page: Enter bubbles from the field through the form and React's root to the window, as a browser sends it.
+const formInPage = (fields) => {
+  const form = formOf(fields);
+  const onWindow = {};
+  const observers = [];
+  form.ownerDocument = {
+    defaultView: {
+      addEventListener: (type, fn) => (onWindow[type] = fn),
+      removeEventListener: (type) => delete onWindow[type],
+      MutationObserver: class {
+        constructor(run) { this.run = run; observers.push(this); }
+        observe(target, options) { Object.assign(this, { target, options }); }
+        disconnect() { this.stopped = true; }
+      },
+    },
+  };
+  const press = (target, reactHandler = () => {}) => {
+    const event = { key: "Enter", target, defaultPrevented: false, preventDefault() { this.defaultPrevented = true; } };
+    form.key(target, "Enter", event);
+    reactHandler(event);
+    onWindow.keydown?.(event);
+    return event;
+  };
+  return { form, press, observers, onWindow };
+};
+
+test("enterMovesOn waits for handlers above the form, so a React combobox picking an option keeps Enter (#171)", () => {
+  const [category, amount] = [field(), field()];
+  const { form, press } = formInPage([category, amount]);
+  enterMovesOn(form);
+  press(category, (event) => event.preventDefault());
+  assert.equal(amount.focused, false);
+  press(category);
+  assert.equal(amount.focused, true);
+});
+
+test("enterMovesOn sets the hints again when fields appear, go or change (#171)", () => {
+  const [name, amount] = [field(), field()];
+  const { form, observers } = formInPage([name, amount]);
+  enterMovesOn(form);
+  assert.equal(amount.attrs.enterkeyhint, "done");
+  const notes = field();
+  form.elements.push(notes);
+  observers[0].run();
+  assert.equal(amount.attrs.enterkeyhint, "next");
+  assert.equal(notes.attrs.enterkeyhint, "done");
+  assert.equal(observers[0].target, form);
+  assert.ok(!observers[0].options.attributeFilter.includes("enterkeyhint"), "its own change never wakes it");
+});
+
+test("enterMovesOn's cleanup lets go of the page and stops watching the fields (#171)", () => {
+  const { form, observers, onWindow } = formInPage([field(), field()]);
+  enterMovesOn(form)();
+  assert.equal("keydown" in onWindow, false);
+  assert.equal(observers[0].stopped, true);
+});
+
 // ---------- #129: z reaches the current toast's action before it leaves ----------
 
 // A toast region holding one action button, found by the selector toastShortcut asks for.

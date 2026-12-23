@@ -39,6 +39,7 @@ house-standards (this repo, the only copy)
 | Combobox helpers | `plugins/house-standards/skills/design-system/assets/combobox.js` (+ `combobox.d.ts`, tests in `combobox.test.mjs`) | same as above |
 | Keyboard shortcuts | `plugins/house-standards/skills/design-system/assets/keyboard.js` (+ `keyboard.d.ts`, tests in `keyboard.test.mjs`) | same as above |
 | Mark and app icons | `plugins/house-standards/skills/design-system/assets/icons.js` (+ `icons.d.ts`, tests in `icons.test.mjs`); `assets/Logos/` is generated | `npm install`, `npm run render-icons` (the PNGs), then same as above |
+| Line drawings | `plugins/house-standards/skills/design-system/assets/art.js` (+ `art.d.ts`, tests in `art.test.mjs`) | `node scripts/build.mjs`, commit, tag `ui-tokens-vX.Y.Z` |
 | Brand and component rules | `plugins/house-standards/skills/design-system/reference/*.md` | merge |
 
 Never edit `packages/ui-tokens/*` or any `tokens.css` by hand; `scripts/build.mjs` generates them and CI fails if they're stale.

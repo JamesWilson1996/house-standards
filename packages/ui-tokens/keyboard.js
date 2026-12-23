@@ -51,14 +51,19 @@ const ENTER = "Enter";
 const typedFields = (form) =>
   [...form.elements].filter((el) => el.tagName === "INPUT" && TEXT_TYPES.has(el.type) && !el.disabled && !el.readOnly && !el.hidden);
 
+// What can change which fields Enter moves through: More options opening, a field turned off. Never enterkeyhint, which this sets.
+const FIELD_CHANGES = { subtree: true, childList: true, attributes: true, attributeFilter: ["disabled", "readonly", "hidden", "type"] };
+
 /**
  * Makes a phone keyboard's Enter move through a form's text fields (components.md, Form, #116): every field but the last shows Next and
  * moves focus on; the last shows `last` ("done", "go" or "send") and submits as usual. Enter that another handler took (a combobox
- * picking an option) or that finishes an IME composition is left alone. Returns a function that removes the listener.
+ * picking an option, a date field that can't read its day) or that finishes an IME composition is left alone. It listens on the window,
+ * after every handler on the fields and React's own at its root, so it sees what they took (#171). Fields that appear or go later get
+ * their hints by themselves. Returns a function that removes it.
  */
 export function enterMovesOn(form, { last = "done" } = {}) {
-  const fields = typedFields(form);
-  fields.forEach((field, i) => field.setAttribute("enterkeyhint", i === fields.length - 1 ? last : NEXT));
+  const setHints = () => typedFields(form).forEach((field, i, fields) => field.setAttribute("enterkeyhint", i === fields.length - 1 ? last : NEXT));
+  setHints();
   const onKey = (event) => {
     if (event.key !== ENTER || event.defaultPrevented || event.isComposing || event.shiftKey || event.ctrlKey || event.metaKey || event.altKey) return;
     // Read again, since fields can appear and go (More options in a form).
@@ -68,6 +73,17 @@ export function enterMovesOn(form, { last = "done" } = {}) {
     event.preventDefault();
     current[at + 1].focus();
   };
-  form.addEventListener("keydown", onKey);
-  return () => form.removeEventListener("keydown", onKey);
+  const view = form.ownerDocument?.defaultView;
+  // An app on 1.15 passes a stand-in for its form to call the listener itself; that has no window and nothing to watch.
+  if (!view) {
+    form.addEventListener("keydown", onKey);
+    return () => form.removeEventListener("keydown", onKey);
+  }
+  const watcher = new view.MutationObserver(setHints);
+  watcher.observe(form, FIELD_CHANGES);
+  view.addEventListener("keydown", onKey);
+  return () => {
+    watcher.disconnect();
+    view.removeEventListener("keydown", onKey);
+  };
 }

@@ -157,9 +157,15 @@ const isPage = (scroller) => scroller === document.scrollingElement || scroller 
 // A bar this close to its sticky top is stuck there.
 const STUCK_TOLERANCE_PX = 1;
 // Bars that stay on screen over the page: the fixed tab bar along the bottom, and at the top a page's ls-topbar and
-// the page header's tab row (a board's column tabs on a phone), which sticks at 0 or under the top bar (#152).
+// the page header's tab row (a board's column tabs on a phone), which sticks at 0 or under the top bar (#152), and the bar under the
+// tabs (#169).
 const BOTTOM_BAR = ".ls-tabbar";
-const TOP_BARS = [".ls-topbar", ".ls-page-header__tabs"];
+const TOP_BARS = [".ls-topbar", ".ls-page-header__tabs", ".ls-page-header__bar"];
+// Docked on the tab bar on a phone: the quick add (#161) and running timers (#165). Elsewhere the first is part of the page and the
+// second sits in a corner, so each counts only while it is fixed and runs across the screen.
+const DOCKS = [".ls-quickadd--dock", ".ls-timerbar"];
+const DOCK_MIN_SHARE = 0.75;
+const isDocked = (el, rect) => getComputedStyle(el).position === "fixed" && rect.width >= innerWidth * DOCK_MIN_SHARE;
 
 // Stuck when sticky and sitting at its own sticky top, so a tab row held under a 44px top bar counts as well.
 const isStuck = (el, rect) => {
@@ -167,13 +173,18 @@ const isStuck = (el, rect) => {
   return style.position === "sticky" && Math.abs(rect.top - (parseFloat(style.top) || 0)) <= STUCK_TOLERANCE_PX;
 };
 
-// The part of the viewport the content shows in: below the stuck top bars and above the tab bar, and inside any
+// The part of the viewport the content shows in: below the stuck top bars, above the tab bar and what is docked on it, and inside any
 // insets the app passes for bars of its own. Hidden bars measure 0px tall and are skipped.
 const contentView = (insets = {}) => {
   let top = insets.top ?? 0;
   let bottom = innerHeight - (insets.bottom ?? 0);
   const bar = document.querySelector?.(BOTTOM_BAR)?.getBoundingClientRect();
   if (bar?.height && bar.top < bottom) bottom = bar.top;
+  for (const selector of DOCKS) {
+    const dock = document.querySelector?.(selector);
+    const rect = dock?.getBoundingClientRect();
+    if (rect?.height && rect.top < bottom && isDocked(dock, rect)) bottom = rect.top;
+  }
   for (const selector of TOP_BARS) {
     for (const row of document.querySelectorAll?.(selector) ?? []) {
       const rect = row.getBoundingClientRect();
@@ -209,8 +220,8 @@ const scrollStep = (position, start, end) => {
 /**
  * Scrolls a container while a held item is within EDGE_ZONE_PX of its edge, on either axis, faster the nearer
  * the edge. For the page, pass document.scrollingElement. The edges are those of the part the content shows in:
- * the zones start above a fixed ls-tabbar and below a stuck page header tab row, and inside `insets` (px from the
- * top and bottom of the viewport) for any other bar the app keeps on screen. A pointer over a bar at the top scrolls
+ * the zones start above a fixed ls-tabbar and anything docked on it (a quick add, running timers), below a stuck page header tab row
+ * and the bar under it, and inside `insets` (px from the top and bottom of the viewport) for any other bar the app keeps on screen. A pointer over a bar at the top scrolls
  * nothing up or down, since the hold is for the bar (dropping on a tab). Returns whether it scrolled.
  */
 export function scrollNearEdge(scroller, pointer, insets) {
@@ -328,11 +339,28 @@ const setMarker = (marker, { x, y, width, height }) => {
   marker.style.setProperty("--ls-marker-scale", String(width));
 };
 
+// How much of the neighbouring tab stays in view beside the current one, so the row shows it goes on.
+const TAB_PEEK_PX = 24;
+
+// Scrolls a tab row that is wider than its box so its current tab is in view (#177). It moves the row alone, never the page, which
+// scrollIntoView would.
+const revealOption = (box, { x, width }, animate) => {
+  if (!(box.scrollWidth > box.clientWidth)) return;
+  let left = box.scrollLeft;
+  if (x + width + TAB_PEEK_PX > left + box.clientWidth) left = x + width + TAB_PEEK_PX - box.clientWidth;
+  if (x - TAB_PEEK_PX < left) left = x - TAB_PEEK_PX;
+  left = Math.max(0, Math.min(box.scrollWidth - box.clientWidth, left));
+  if (left === box.scrollLeft) return;
+  const still = !animate || globalThis.matchMedia?.(REDUCED_MOTION).matches;
+  box.scrollTo({ left, behavior: still ? "instant" : "smooth" });
+};
+
 /**
  * Places a control's span.ls-marker on its current option: the fill in ls-segmented, the underline in ls-tabs. It slides there over
  * motion-base, except the first time and when `animate` is false (on resize, or when fonts load), when it jumps. A slide starts two
  * animation frames later, so one asked for during a view transition plays once the new page is drawn. Measures in the control's own
- * coordinates, so a scaled ancestor and a scrolled tab row don't move it.
+ * coordinates, so a scaled ancestor and a scrolled tab row don't move it. A tab row wider than the screen scrolls sideways until its
+ * current tab is in view (#177), smoothly when the marker slides; the page doesn't move.
  */
 export function placeMarker(marker, current, { animate = true } = {}) {
   const box = marker.parentElement;
@@ -343,16 +371,21 @@ export function placeMarker(marker, current, { animate = true } = {}) {
   if (!jump) {
     pendingSlides.set(marker, afterFrames(MARKER_SLIDE_FRAMES, () => {
       pendingSlides.delete(marker);
-      if (current.isConnected !== false) setMarker(marker, markerBox(box, current));
+      if (current.isConnected === false) return;
+      const at = markerBox(box, current);
+      setMarker(marker, at);
+      revealOption(box, at, true);
     }));
     return;
   }
   marker.style.transition = "none";
-  setMarker(marker, markerBox(box, current));
+  const at = markerBox(box, current);
+  setMarker(marker, at);
   marker.classList.add(MARKER_PLACED);
   // Applies the jump before the transition comes back.
   void marker.offsetWidth;
   marker.style.transition = "";
+  revealOption(box, at, false);
 }
 
 /**
