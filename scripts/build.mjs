@@ -88,7 +88,7 @@ mkdirSync(PACKAGE_DIR, { recursive: true });
 writeFileSync(join(SOURCE_DIR, "tokens.css"), css);
 writeFileSync(join(PACKAGE_DIR, "tokens.css"), css);
 // The motion, day, combobox, keyboard and icon helpers ship as-is; their tests stay beside the source.
-for (const file of ["tokens.json", "bundle.css", "motion.js", "motion.d.ts", "days.js", "days.d.ts", "combobox.js", "combobox.d.ts", "keyboard.js", "keyboard.d.ts", "icons.js", "icons.d.ts"]) {
+for (const file of ["tokens.json", "bundle.css", "motion.js", "motion.d.ts", "days.js", "days.d.ts", "combobox.js", "combobox.d.ts", "keyboard.js", "keyboard.d.ts", "icons.js", "icons.d.ts", "art.js", "art.d.ts"]) {
   writeFileSync(join(PACKAGE_DIR, file), readFileSync(join(SOURCE_DIR, file)));
 }
 // The typefaces, served from the app's own origin (#112): fonts.css and its woff2 files and licences.
@@ -111,4 +111,4 @@ mkdirSync(join(PACKAGE_DIR, "icons"), { recursive: true });
 for (const file of readdirSync(ICONS_DIR).filter((f) => f !== "rendered.json")) {
   writeFileSync(join(PACKAGE_DIR, "icons", file), readFileSync(join(ICONS_DIR, file)));
 }
-console.log(`built tokens.css (${themedFamilies.length} themed, ${staticFamilies.length} static tokens), the mark, and synced packages/ui-tokens (with motion.js, days.js, combobox.js, keyboard.js and icons.js)`);
+console.log(`built tokens.css (${themedFamilies.length} themed, ${staticFamilies.length} static tokens), the mark, and synced packages/ui-tokens (with motion.js, days.js, combobox.js, keyboard.js, icons.js and art.js)`);

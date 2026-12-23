@@ -12,5 +12,9 @@ export declare function shortcutFor(event: KeyboardEvent): ShortcutAction | null
 /** For the undo shortcut: runs the current toast's Undo (aria-keyshortcuts="z"), or focuses any other action. Null when no toast has an action. */
 export declare function toastShortcut(region: ParentNode): "ran" | "focused" | null;
 
-/** Makes Enter move through a form's text fields: Next on every field but the last, which shows `last` and submits. Returns a cleanup. */
+/**
+ * Makes Enter move through a form's text fields: Next on every field but the last, which shows `last` and submits. It acts after every
+ * other handler, React's included, and leaves alone an Enter one of them took with preventDefault. Fields that appear later are picked up.
+ * Returns a cleanup.
+ */
 export declare function enterMovesOn(form: HTMLFormElement, options?: { last?: "done" | "go" | "send" }): () => void;

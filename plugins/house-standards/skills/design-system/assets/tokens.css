@@ -86,6 +86,7 @@
   --chart-5: #c4587a;
   --chart-grid: var(--mist-200);
   --chart-axis: #8a83a0;
+  --art-ground: var(--surface-sunken);
   --media-dim: 1;
   --chart-label: var(--mist-600);
   --shadow-sm: 0 1px 2px rgba(42,38,56,0.06);
@@ -145,6 +146,7 @@
   --chart-5: #c8607e;
   --chart-grid: #34304a;
   --chart-axis: #6e6888;
+  --art-ground: var(--surface);
   --media-dim: 0.88;
   --chart-label: var(--mist-400);
   --shadow-sm: 0 1px 2px rgba(0,0,0,0.4);
@@ -205,6 +207,7 @@
     --chart-5: #c8607e;
     --chart-grid: #34304a;
     --chart-axis: #6e6888;
+    --art-ground: var(--surface);
     --media-dim: 0.88;
     --chart-label: var(--mist-400);
     --shadow-sm: 0 1px 2px rgba(0,0,0,0.4);
@@ -245,14 +248,20 @@
   --fab-height: 56px;
   --dock-height: 60px;
   --board-column-width: 280px;
+  --board-column-max: 360px;
   --nav-width: 220px;
   --content-width: 1040px;
+  --wide-width: 1600px;
+  --narrow-width: 46rem;
+  --timer-height: calc(2.625rem + 18px);
   --page-gutter: var(--space-4);
   --motion-quick: 120ms;
   --motion-base: 150ms;
   --motion-travel: 200ms;
   --motion-stagger: 30ms;
   --motion-launch: 560ms;
+  --motion-draw: 400ms;
+  --motion-settle: 600ms;
   --motion-fade: 150ms;
   --motion-flash: 1200ms;
   --motion-toast: 6000ms;
@@ -272,6 +281,8 @@
     --motion-travel: 0ms;
     --motion-stagger: 0ms;
     --motion-launch: 0ms;
+    --motion-draw: 0ms;
+    --motion-settle: 0ms;
   }
 }
 

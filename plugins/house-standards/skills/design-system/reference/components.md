@@ -4,13 +4,14 @@ All components are plain CSS classes from `assets/bundle.css` (prefix `ls-`). Wr
 
 ## Button
 
-Triggers an action. **Primary** (`ls-btn--primary`, accent fill) at most once per view, for the thing the screen is for; **Secondary** (`--secondary`, sage) for the supporting action; default (outlined) for everything else; **Ghost** for toolbars and table rows; **Danger** only for irreversible destructive actions, and always behind a confirm.
+Triggers an action. **Primary** (`ls-btn--primary`, accent fill) at most once per view, for the thing the screen is for; **Secondary** (`--secondary`, sage) for the supporting action; default (outlined) for everything else; **Ghost** for toolbars and table rows; **Danger** only on the confirm of an irreversible destructive action; the button that opens that confirm is `ls-btn--danger-text`.
 
 - Consumer provides: a `<button>` (or `<a>` for navigation) with class `ls-btn` plus one variant, and a verb-first label in sentence case ("Save changes", not "SAVE" or "Submit").
 - Sizes: default 36px, `ls-btn--sm` 28px for dense tables. On a phone or touch screen the default is 44px and a small button keeps its 28px look with a 44px hit area (brand book, Touch).
 - Disabled: native `disabled`, or `aria-disabled="true"` when the button must stay focusable. Each variant has its own disabled fill and text tokens (`accent-disabled` with `on-accent-disabled`, and so on) that read in both themes. Never fade a button with `opacity`.
 - Busy: while its command is on the way, set `aria-busy="true"` on the button and leave it enabled-looking, since the backend owns the action and it may still succeed. After `motion-wait` (400ms) the bundle shows a spinner before the label, and the button keeps its width. Ignore further clicks while it is busy, and remove the attribute when the command settles. See Loading and errors.
 - A link may carry `ls-btn` when it navigates but sits among buttons (an empty state's action, "Add bill" in a page header). It looks the same as a `button.ls-btn`, with no underline at rest, on hover or on focus.
+- Delete, Remove and Clear before their confirmation are `ls-btn--danger-text` (#179): red words with no fill. The red fill (`ls-btn--danger`) is the confirmation's own button.
 - Pressed: the bundle presses it in to 98% over `motion-quick` and one step darker (`accent-hover`, `sage-hover`, `accent-soft-pressed`, `danger-pressed`, `surface-sunken` for the default), then springs it back over `motion-base` (#107). Chips, tab bar items, board cards and list rows whose title opens them press the same way. Under reduced motion only the colour changes. Safari applies `:active` on touch only once the page has a `touchstart` listener, so an app adds an empty passive one at the root.
 - Toggle (#153): a button that stays on until pressed again (Select in a page header) carries `aria-pressed`. While it is `"true"` the bundle gives it the chosen look of a pressed chip, `accent-soft` with `on-accent-soft`, and `SelectedItem` in forced colours. Keep its label the same in both states; the pressed look and `aria-pressed` say it is on.
 - Don't put two primary buttons side by side; don't use sage for destructive actions.
@@ -105,7 +106,7 @@ Bringing records in from a file (#121), such as bills from a spreadsheet or card
 | Sub-section to sub-section | `form-section-gap` | 32px |
 
 - Children: `ls-field`s, or `section.ls-form__section`s that each start with `h3.ls-form__title`, then `div.ls-form__actions` last.
-- On a phone keyboard, Enter moves through the fields (#116): call `enterMovesOn(form)` from `@jameswilson1996/ui-tokens/keyboard.js` once the form renders. Every text field but the last gets `enterkeyhint="next"` and moves focus on; the last gets `done` (or `go` or `send` with `{ last }`) and submits. Textareas, pickers and checkboxes keep their own Enter, and a combobox picking an option isn't overridden. A one-field quick add keeps `done`.
+- On a phone keyboard, Enter moves through the fields (#116): call `enterMovesOn(form)` from `@jameswilson1996/ui-tokens/keyboard.js` once the form renders. Every text field but the last gets `enterkeyhint="next"` and moves focus on; the last gets `done` (or `go` or `send` with `{ last }`) and submits. Textareas, selects and checkboxes keep their own Enter, and a combobox picking an option isn't overridden. A typed date (Date picker) is a text field: Enter reads the day and moves on, and when the day can't be read the app's handler calls `preventDefault()` and focus stays on the field (#171). The helper decides after the fields' own handlers have run, React's included, and it renews the hints when fields appear or go, so call it once. A one-field quick add keeps `done`.
 - A card holds one form. Split a long form into sub-sections inside the card; don't nest cards.
 - The primary button comes first in `ls-form__actions`. Disable it only while the form can't be submitted, and say why in help text.
 - Submitting: the primary gets `aria-busy="true"` (see Loading and errors) and further submits are ignored until the command settles. Fields stay editable and nothing is disabled, so a slow answer never locks the form. On success the form's dialog closes or the toast confirms; on failure the alert or field errors appear and focus moves to the first one.
@@ -226,6 +227,7 @@ Tests pin the clock and cover both clock-change days, as the time rules say: `da
 Every app picks a calendar day the same way, with Lilac & Sage's own calendar in place of the browser's, which looks different in each browser and ignores the theme (decided 8 November, #57). Typing stays the fastest route; the calendar is beside it.
 
 - Field: an `ls-input` (not `type="date"`) in an `ls-field__row` with a calendar button: `ls-btn` holding a 16px Lucide `calendar` icon, `aria-label="Choose a date"` and `aria-haspopup="dialog"`. Help text says what to type: "Type a date like 1 Dec, or pick one."
+- Enter counts as in any text field of the form (Form, `enterMovesOn`): it reads the day and moves on.
 - Typing: `parseDay` reads it on blur and Enter, day first as in the UK ("1 Dec", "1/12", "1/12/2026", "2026-12-01", "today", "tomorrow", "yesterday"). Without a year it is the next such day on or after today. A field for the date of something already done (paid on, received on) passes `{ towards: "past" }` (`TOWARDS_PAST`), so a day without a year is the latest one on or before today: "20 Oct" typed on 26 October is this 20 October (#95). Such a field usually has a `max` of today too. It also reads the field's own form back ("Tue 1 Dec", "Fri, 1 Jan 2027"), so tabbing through a filled field or changing only the number keeps it valid (#81). The weekday is ignored, so "Tue 3 Dec" is the 3rd and the field then shows "Thu 3 Dec": the number is what someone just typed, and refusing it would be an error for a change they meant. The field then shows the day as `formatDay(day, today, { weekday: true })` ("Tue 1 Dec"). When `parseDay` returns null, the field gets `data-invalid` and its help says "Enter a date like 1 Dec 2026."; the value sent to the API stays the last good one.
 - Calendar: the button opens it in an `ls-popover ls-popover--calendar` (`popover="auto"`, `role="dialog"`, `aria-label="Choose a date"`) below the field on desktop, and in an `ls-dialog--sheet` on a phone, with no URL param, as it belongs to its field. It opens on the field's month, or today's. Where `position-area` is missing (Safari), place it with `placePopover(popover, button)` from Popover, on `toggle` and on scroll and resize while open, as for any popover; it goes below the button and flips above when there's no room.
 - Month: `div.ls-calendar` holds `div.ls-calendar__head` (previous month, `h2.ls-calendar__title` with `aria-live="polite"`, next month; the steps are `ls-btn ls-btn--ghost ls-calendar__step` with Lucide `chevron-left` and `chevron-right` and labels "Previous month" and "Next month") and `table.ls-calendar__grid` with `role="grid"`, `aria-labelledby` on the title, one `th` per weekday from Monday ("M" with `abbr="Monday"`), and a `td.ls-calendar__day` per day from `monthGrid`. Blank cells are empty `td`s.
@@ -292,8 +294,10 @@ Example markup (December 2026, the 1st chosen, today the 8th of November so no r
 
 - Consumer provides: the native input and its visible label text.
 - Don't use a switch inside a form that has a Save button — use a checkbox.
+- `ls-switch ls-switch--row` puts the switch at the end of a full-width row with a hairline under it, for a list of settings (#179). The input still comes first in the markup.
+- A tick that finishes a step (in an `ls-checklist` or an `ls-list__row--done`) fills with sage, `success-ink`; one that selects or chooses is lilac (brand book, Colour).
 - Motion is built in (#107): the box fills over `motion-quick` and the tick draws from its short arm to its long one over `motion-base`; unticking covers it again over `motion-quick`. Under reduced motion it is marked at once. In forced colours the tick is `CanvasText`.
-- `ls-check` also holds a radio (`input[type=radio]`, drawn round with a dot), for a list of choices that each need a line of help. Group them in a `fieldset` with a `legend.ls-label`. For short choices use `ls-segmented`; see Choosing one option.
+- `ls-check` also holds a radio (`input[type=radio]`, drawn round with a dot), for a list of choices that each need a line of help. Group them in a `fieldset` with a `legend`, which the bundle draws as a label with no browser frame (#174). For short choices use `ls-segmented`; see Choosing one option.
 
 Example markup:
 
@@ -312,6 +316,8 @@ Which control, by the number and length of the options (decided 8 November, #52)
 | Each needs a line of help to choose well | `ls-check` radios in a `fieldset` |
 | A list of names people add to from the field (a category, an account, a tag) | `ls-combobox`: see below |
 | Long or searched, or each option needs more than its name (meals with a photo, hundreds of payees) | A picker: see below |
+
+A `fieldset` spaces its fields as `ls-form` does, and its ticks and switches 8px apart, so it needs no class (#174).
 
 A list that can't grow from the field stays an `ls-select` or `ls-segmented`, however long: a bill's Paid by lists the household's people, who are added in Settings. Never use `<datalist>`: each browser draws it differently, it can't be styled, and on Android it lists nothing until you type (#105).
 
@@ -473,8 +479,8 @@ How an app with several areas lays out its settings, and where each setting live
 Layout:
 
 - Settings is one place, in the sidebar and in the account menu on a phone, with the page header's tabs: **Household** first (the household, its people and invites), then one tab per area that has settings, in the nav's order ("Budget", "Meals", "Shopping"), then **This device** last (Appearance, then Sign out). Each tab is its own route (`/settings/budget`), so an area can link straight to its settings and Back returns there.
-- An app with 6 cards or fewer in all uses one page with no tabs, in the same order. Past 6 cards, or once two areas have settings, it uses the tabs. A tab that would hold one switch goes in Household instead.
-- Each tab is a column of `ls-card`s, one per group, each with an `h2` and an `ls-form`. A tab holds 5 cards at most; a sixth means the area needs splitting or a setting belongs elsewhere (below).
+- An app with 6 sections or fewer in all uses one page with no tabs, in the same order. Past 6 sections, or once two areas have settings, it uses the tabs. A tab that would hold one switch goes in Household instead.
+- Each tab is a run of `section.ls-setting`s in an `ls-main--narrow` page (#179), one per group, each with `div.ls-setting__head` (an `h2.ls-setting__title` and an optional `ls-help`) and its controls. A strong line parts them, and from 641px the title stands beside the controls. A tab holds 5 at most; a sixth means the area needs splitting or a setting belongs elsewhere (below).
 - Switching tabs pages the `ls-tab-panel` sideways the way the tabs lie, by a tap or, on a phone, a swipe (Navigation motion).
 
 Where each setting lives:
@@ -485,16 +491,16 @@ Where each setting lives:
 | One area's own (Budget's pay day, Meals' week start) | Settings › that area |
 | One record's own (a board's columns, a bill's reminders) | A page one level below the record ("Board settings", `ls-drill`), linked from the record's More menu |
 | This device only (Appearance, folds) | Settings › This device |
-| Notifications (#133) | The device's switch in Settings › This device; each kind's switch in one Notifications card in Settings › Household, listing every area's kinds. See Notifications |
+| Notifications (#133) | The device's switch in Settings › This device; each kind's switch in one Notifications section in Settings › Household, listing every area's kinds. See Notifications |
 | A quick setting used while working (the week's start day on the Meals page) | A sheet over the page that changes the same value as the Settings tab; no second copy of the setting |
 
 - An area's More menu has "Budget settings", a link to `/settings/budget`. Following it fades through, as any link to another place does (Navigation motion), and Back fades through to the area again.
-- A one-off action (an import, a restore from a backup, a reset) sits in its own card at the end of its area's tab, with a default button that opens a dialog. It shows while it can run: an import from another app hides once something has been imported, and comes back if the API says it may run again (`allowedActions`). It is never a panel that appears only during the action.
+- A one-off action (an import, a restore from a backup, a reset) sits in its own section at the end of its area's tab, with a default button that opens a dialog. It shows while it can run: an import from another app hides once something has been imported, and comes back if the API says it may run again (`allowedActions`). It is never a panel that appears only during the action.
 
 Saving:
 
-- A card of fields has one Save button in its `ls-form__actions` ("Save budget settings"). The toast names what was saved: "Budget settings saved". Unsaved changes follow Unsaved changes in Dialog.
-- Switches and `ls-segmented` controls that stand alone in a card save on change, with no button, each change its own command; a toast confirms only when the change isn't visible where it was made. A card mixes neither: a switch in a card with a Save button is a checkbox (Checkbox and Switch).
+- A section of fields has one Save button in its `ls-form__actions` ("Save budget settings"). The toast names what was saved: "Budget settings saved". Unsaved changes follow Unsaved changes in Dialog.
+- Switches and `ls-segmented` controls that stand alone in a section save on change, with no button, each change its own command; a toast confirms only when the change isn't visible where it was made. A section mixes neither: a switch in a section with a Save button is a checkbox (Checkbox and Switch).
 - Appearance saves on change, on the device only (see Appearance).
 
 ```html
@@ -502,9 +508,9 @@ Saving:
 <div class="ls-page-header__main"><div class="ls-page-header__heading"><h1 class="ls-page-header__title" tabindex="-1">Settings</h1></div></div>
 <div class="ls-tabs ls-page-header__tabs" role="tablist" aria-label="Settings"><a class="ls-tab" role="tab" href="/settings" aria-selected="false">Household</a><a class="ls-tab" role="tab" href="/settings/budget" aria-selected="true">Budget</a><a class="ls-tab" role="tab" href="/settings/meals" aria-selected="false">Meals</a><a class="ls-tab" role="tab" href="/settings/device" aria-selected="false">This device</a></div>
 </header>
-<div class="ls-tab-panel ls-stack">
-<section class="ls-card" aria-labelledby="pay-title"><h2 class="ls-card__title" id="pay-title">Pay day</h2><form class="ls-form">…<div class="ls-form__actions"><button class="ls-btn ls-btn--primary" type="submit">Save budget settings</button></div></form></section>
-<section class="ls-card" aria-labelledby="import-title"><h2 class="ls-card__title" id="import-title">Import from a spreadsheet</h2><p class="ls-card__meta">Bring in last year's bills from a CSV file.</p><div class="ls-card__foot"><button class="ls-btn" type="button">Import bills</button></div></section>
+<div class="ls-tab-panel">
+<section class="ls-setting" aria-labelledby="pay-title"><div class="ls-setting__head"><h2 class="ls-setting__title" id="pay-title">Pay day</h2></div><form class="ls-form">…<div class="ls-form__actions"><button class="ls-btn ls-btn--primary" type="submit">Save budget settings</button></div></form></section>
+<section class="ls-setting" aria-labelledby="import-title"><div class="ls-setting__head"><h2 class="ls-setting__title" id="import-title">Import from a spreadsheet</h2></div><div class="ls-stack"><p class="ls-lead">Bring in last year's bills from a CSV file.</p><div><button class="ls-btn" type="button">Import bills</button></div></div></section>
 </div>
 ```
 
@@ -515,7 +521,7 @@ Phone and desktop notifications for things with a time: a bill due, a meal to de
 Where the switches live:
 
 - **This device**: one `ls-switch` "Notifications on this device" in Settings › This device, since a push subscription belongs to a device and its browser. Turning it on is the tap that asks the browser's permission; turning it off removes the subscription.
-- **What to be told about**: one Notifications card in Settings › Household, an `ls-switch` per kind, grouped under each area's name in the nav's order ("Budget: A bill is due", "Meals: Defrost tonight's meal"). These belong to the member, not the device, so they follow them to every device that is on. Decided once for every app: kinds never sit in each area's own tab, so there is one place to look.
+- **What to be told about**: one Notifications section in Settings › Household, an `ls-switch` per kind, grouped under each area's name in the nav's order ("Budget: A bill is due", "Meals: Defrost tonight's meal"). These belong to the member, not the device, so they follow them to every device that is on. Decided once for every app: kinds never sit in each area's own tab, so there is one place to look.
 
 When to ask:
 
@@ -567,6 +573,7 @@ Example markup:
 An inline message about the current page. `div.ls-alert.ls-alert--{info|success|warning|danger}` with an icon and text; `role="status"` for info/success, `role="alert"` for warning/danger.
 
 - Consumer provides: the icon (Lucide, 20px, `currentColor`), a bold lead phrase, and one sentence.
+- An action (#175): `ls-btn ls-btn--sm ls-alert__action` as the last child ("Try now", "Reopen"). The words take the rest of the line.
 - Use for persistent conditions ("This workspace is read-only"). Transient confirmations go in an `ls-toast`.
 
 Example markup:
@@ -593,7 +600,7 @@ Confirms that a command worked, with at most one action, usually Undo: "Netflix 
 - Reaching the action (#129): the region sits at the end of `body`, too far to Tab or swipe to in 6 seconds, so the action has a key. `z` runs the current toast's Undo from anywhere on the page, and moves focus to any other action ("View"), which holds the toast (Keyboard). Undo carries `aria-keyshortcuts="z"`, and the toast's text ends with `span.ls-sr-only` " Press Z to undo." (" Press Z to go to View." for another action), so a screen reader hears the way to it when the toast is announced.
 - Keeping toasts (#129, WCAG 2.2.1): Settings › This device has a switch, "Keep messages until I close them", saved on the device like Appearance. When it is on, pass `{ keep: true }` to `toastTimer`: the toast never times out and shows no countdown (`ls-toast--kept`), and it gets a close button, `button.ls-toast__close` with `aria-label="Close"` and a 16px Lucide `x`, after the action. It still goes when the next toast replaces it.
 - Countdown (#107): a toast with an action shows a 2px `toast-action` hairline along its bottom edge that empties over its 6 seconds, so it shows how long Undo stays. It holds with the toast (`ls-toast--held`, set by `toastTimer`). Under reduced motion it empties in six steps, one a second. Escape dismisses it when focus is inside. Errors from a form are an `ls-alert` or a field error, not a toast; a one-tap action that failed gets a toast with Try again in place of its success toast (see Loading and errors).
-- Position: `space-5` above the bottom edge plus the safe area. At 640px and below, when the page has an `ls-tabbar`, it sits above the bar, and above a docked quick add (Quick add). While an `ls-selectbar` shows, it stands one toast height higher, over the bar (#154). It is `toast-width` (440px) at most and the viewport width less `overlay-margin` on each side.
+- Position: `space-5` above the bottom edge plus the safe area. At 640px and below, when the page has an `ls-tabbar`, it sits above the bar, above a docked quick add however tall its suggestions make it (#162), and above running timers (Timer bar). While an `ls-selectbar` shows, it stands one toast height higher, over the bar (#154). It is `toast-width` (440px) at most and the viewport width less `overlay-margin` on each side.
 - Colours: `toast` with `on-toast` text and `toast-action` for the button. The fill is darker than the page in light and lighter in dark, so it stands out over any surface.
 - A dialog is in the top layer and covers the toast. If a command in a dialog closes it, show the toast after the dialog closes.
 - Motion is built in: the toast rises 8px and fades in over `motion-base`. To dismiss, add `ls-toast--leaving`: it fades and drops 8px over `motion-quick` with `ease-exit`; remove the element on `animationend`. Under reduced motion both run in 0ms and `animationend` still fires.
@@ -653,6 +660,27 @@ At the app root (empty until a toast arrives):
 
 ```html
 <div class="ls-toasts" role="status"></div>
+```
+
+## Timer bar
+
+Things that run while you move round the app, such as cooking timers, in view and in reach on every page (#165). `div.ls-timerbar[role=region]` with `aria-label="Timers"` sits outside `ls-main`, after the `ls-tabbar` and before `ls-toasts`. It is on the page from the start and hidden while empty.
+
+Each timer is `div.ls-timerbar__timer`: a 20px Lucide `timer`, `div.ls-timerbar__text` (`p.ls-timerbar__name`, "Step 3 · Chicken tikka masala", over `p.ls-timerbar__time`, "7:42" or "1:02:15") and `div.ls-timerbar__actions` with ghost small buttons, "+1 min" and `ls-timerbar__stop`, a Lucide `x` whose `aria-label` names the timer ("Stop the step 3 timer").
+
+- Order: the soonest to end comes first in the markup and sits at the bottom, nearest the thumb.
+- The time is no live region, since it would speak every second. The buttons take `aria-describedby` with the text's id, so a screen reader hears the name and the time left when focus reaches one.
+- Done: the row takes `ls-timerbar__timer--done`, the icon becomes `bell`, the time reads "Done", and one labelled primary Stop takes the buttons' place. Render it as a new element with `role="alert"`, so it is announced once.
+- Phone: docked above the tab bar, or above a docked quick add, `space-3` from each side. Wider: bottom right of the page, 360px wide.
+- Room: every row is `timer-height` (60px at the default text size), so the bundle knows the bar's height without measuring. The page's end, the floating primary, the selection bar and toasts all move up by it. Four or more timers scroll, with half a row showing, and the bar never covers more than a third of the screen.
+- Motion: a row rises 8px as it fades in over `motion-base`. To remove one, add `ls-timerbar__timer--leaving` and drop it on `animationend`. Under reduced motion it only fades.
+- The count comes from the timer's end instant, so a phone that slept shows the right time when it wakes.
+
+```html
+<div class="ls-timerbar" role="region" aria-label="Timers">
+<div class="ls-timerbar__timer ls-timerbar__timer--done" role="alert"><svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M6 8a6 6 0 0 1 12 0c0 7 3 9 3 9H3s3-2 3-9M10.3 21a1.94 1.94 0 0 0 3.4 0"/></svg><div class="ls-timerbar__text" id="timer-1"><p class="ls-timerbar__name">Step 2 · Rice</p><p class="ls-timerbar__time">Done</p></div><div class="ls-timerbar__actions"><button class="ls-btn ls-btn--primary ls-btn--sm" type="button" aria-describedby="timer-1">Stop</button></div></div>
+<div class="ls-timerbar__timer"><svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M10 2h4M12 14l3-3"/><circle cx="12" cy="14" r="8"/></svg><div class="ls-timerbar__text" id="timer-2"><p class="ls-timerbar__name">Step 3 · Chicken tikka masala</p><p class="ls-timerbar__time">7:42</p></div><div class="ls-timerbar__actions"><button class="ls-btn ls-btn--ghost ls-btn--sm" type="button" aria-describedby="timer-2">+1 min</button><button class="ls-btn ls-btn--ghost ls-btn--sm ls-timerbar__stop" type="button" aria-label="Stop the step 3 timer"><svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M18 6 6 18M6 6l12 12"/></svg></button></div></div>
+</div>
 ```
 
 ## Stat
@@ -734,6 +762,8 @@ A module's card on Today (#121): what the place has for today, so Today is a sta
 - Head: an `ls-card-head` with the module's name as the title and a link to the place.
 - Lead: one `ls-lead` sentence from the API's summary ("£204.00 due this week, 1 overdue.").
 - Things (decided 28 November): up to three `ul.ls-glance__lines` lines, each the thing's title as a link that opens it where it lives, a badge in words when it needs attention, `ls-muted` detail and an `ls-glance__end` figure. The lines hold no buttons; acting happens in the place. More than three: `a.ls-glance__more` with the count ("All 7 bills this month").
+- On a home dashboard people act from, such as Hearth's Today (#164), the things may be `ls-list` rows with each row's one main action ("Mark paid", the tick), and a card may hold one quick add at its head. The title still opens the thing where it lives, and everything else here holds.
+- With no box, leave `ls-card` off and link the title itself (Pages without boxes).
 - Nothing today: the head and the lead alone ("Nothing due this week."); the card stays, so Today doesn't move around.
 - On a phone each line is 44px tall at least.
 
@@ -808,8 +838,11 @@ Actions (decided 8 November, #23): every row shows its one main action as a visi
 
 - Rows are 56px tall at least. A list 640px wide or less stacks each row's end, the value over the action, by its own width (a container query on `ls-list`), so a list in a narrow card or dialog on a wide screen stacks as it does on a phone (#78). Don't add your own override. On a phone end buttons are 36px with a 44px hit area; lead checkboxes and handles are 44px.
 - The list is a size container, so it takes its width from where it sits and never from its rows: in a flex row or grid give it a width (`flex: 1`, a column), or it collapses.
+- With no box round it, a list is `ls-list--open` (Pages without boxes).
+- One line of detail that ends in "…" is `ls-list__meta ls-truncate` (#175); use it only where the whole text is one tap away.
+- A change waiting for the network shows `span.ls-unsent` in the meta: a 14px Lucide `cloud-upload` and "Not sent yet" (#175).
 - Date chip tones match the status: `ls-date--danger` overdue, `--warning` due soon, `--success` paid, neutral otherwise. The tone never stands alone: the row's meta or a badge says "4 days overdue".
-- A row's record opens in an `ls-dialog` with the open state in the URL, or as a page one level down when it is one you read or work in (Dialog or page in Dialog). The whole row is not a link; only the title opens it, so the row's buttons stay separate targets.
+- A row's record opens in an `ls-dialog` with the open state in the URL, or as a page one level down when it is one you read or work in (Dialog or page in Dialog). The title's target covers the whole row (#179), as on a board card, and the row's own controls sit above it as separate targets. The title stays the one link, so a screen reader hears its name and nothing else.
 - Changes from the other person (#109): mark the row they added or changed with `ls-flash` when the live update arrives, and show a toast with no action naming them ("Sam added Bread"); several at once share one toast ("Sam made 3 changes"). Changes you made on another device get no toast.
 - On a device with hover, a row whose title opens it tints `surface-sunken`. The first and last rows round to the list's corners.
 - Motion (brand book pattern 2): a ticked row gets `ls-list__row--done` at once (title struck through in `ink-muted`), then after 400ms folds away with `ls-list__row--leaving` over `motion-base`. A new row gets `ls-enter`. An amount or count that a command changed rolls with `ls-amount` (see Amounts in Motion utilities), and when the last row goes the empty state that replaces the list is `ls-empty--done`. On the list's first render with data, `staggerIn(list)` fades its first six rows in turn. Reordering uses the drag classes in Motion utilities: on touch the row lifts by its `ls-drag-handle` after a 350ms press, like a board card, so a swipe that starts on the handle still scrolls the list (`pressToLift(handle, lift)`, #149); a mouse drag starts at once. A row that moves after a command slides there (A row that moves, in Motion utilities). A toast with Undo confirms the change.
@@ -903,6 +936,8 @@ Tabular records. `div.ls-table-wrap > table.ls-table`. Right-align numbers with 
 - Consumer provides: column headers and rows. Sorting, filtering and pagination are server-side (cursor-based) — the table renders what the query returns; TanStack Table is used in headless/manual mode.
 - Body text is `body-sm`; headers `ink-muted` on `surface-sunken`.
 - Sorting (#53): a sortable column's `th` holds `button.ls-table__sort` with the header text and a 14px Lucide icon, and carries `aria-sort` (`ascending`, `descending`, or none). The icon is `chevrons-up-down` while the column isn't sorted, `arrow-up` ascending and `arrow-down` descending; the sorted header reads in `ink`. A click sorts by that column, a second click reverses it. The sort lives in the URL (`?sort=due` or `?sort=-due`) and the server sorts. Only the columns the API can sort get the button.
+- A finished row (a paid bill) is `tr.ls-table__row--done`: its words turn `ink-muted` and its name, `span.ls-table__title`, is struck through (#175).
+- With no frame: `ls-table-wrap ls-table-wrap--open` (Pages without boxes).
 - More rows: an `ls-more` under the wrap, as for lists (see Long lists).
 
 Example markup:
@@ -959,7 +994,7 @@ Example markup:
 Switch between views of the same object. `div.ls-tabs[role=tablist] > button.ls-tab[role=tab]`; the active tab has `aria-selected="true"`.
 
 - Consumer provides: tab labels and the panels. Each tab is a route segment or search param (TanStack Router) so it survives reload and can be linked.
-- Switching tabs pages the content below sideways the way the tabs lie (decided 28 November, #126): the old content slides out as the new slides in over `motion-travel`, and on a phone the panel can be swiped (`ls-swipe` and `swipeToStep`, as in Stepper). The router gives the type from each tab's place in the row (Navigation motion). The underline slides to the new tab over `motion-base` (#107): put `span.ls-marker` with `aria-hidden="true"` first in the `ls-tabs` and place it with `placeMarker(marker, tab)` as for the segmented control (Choosing one option). The tab row can scroll sideways on a phone; the marker scrolls with it, and `placeMarker` adds the row's `scrollLeft`, so the underline stays under its tab when the row is scrolled (#148).
+- Switching tabs pages the content below sideways the way the tabs lie (decided 28 November, #126): the old content slides out as the new slides in over `motion-travel`, and on a phone the panel can be swiped (`ls-swipe` and `swipeToStep`, as in Stepper). The router gives the type from each tab's place in the row (Navigation motion). The underline slides to the new tab over `motion-base` (#107): put `span.ls-marker` with `aria-hidden="true"` first in the `ls-tabs` and place it with `placeMarker(marker, tab)` as for the segmented control (Choosing one option). The tab row can scroll sideways on a phone; the marker scrolls with it, and `placeMarker` adds the row's `scrollLeft`, so the underline stays under its tab when the row is scrolled (#148). It also scrolls the row to bring the current tab into view, with 24px of the next one showing, however the tab was chosen (#177).
 - A tab that is its own route is a link: `a.ls-tab` with `role="tab"` and `aria-selected`. The bundle takes the link underline off, as for `a.ls-btn` (#88).
 
 Example markup:
@@ -973,12 +1008,13 @@ Example markup:
 
 What every app's frame is, so each app doesn't build its own (decided 8 November, #49). `div.ls-app` holds the skip link's target and the sidebar beside the page; the bottom tab bar, toast region and dialogs sit outside it, at the end of `body`.
 
-- Above 640px: `ls-nav` (`nav-width`, 220px) on the left, sticky so it stays in view, then `main.ls-main`. The page is left-aligned beside the sidebar and capped at `content-width` (1040px), so list rows and lines stay readable. A board or wide table uses `ls-main ls-main--wide` for the full width.
+- Above 640px: `ls-nav` (`nav-width`, 220px) on the left, sticky so it stays in view, then `main.ls-main`. The page is left-aligned beside the sidebar and capped at `content-width` (1040px), so list rows and lines stay readable. A page with a board, or from 1200px an open split, grows to `wide-width` (1600px) by itself, and a wide table's page does with `ls-main--wide` (#170). A page of forms, settings or one list is `ls-main--narrow` (46rem).
+- The sidebar with something at its foot (#175): `aside.ls-side` around the `ls-nav`, holding `ls-brand ls-side__brand` first and `div.ls-side__foot` last (who is signed in, Sign out). On a phone it is the page's top row: the brand, then whatever else it holds, such as the account button.
 - 640px and below: one column with `page-gutter` (16px) plus the safe area on each side. With an `ls-tabbar`, the sidebar is hidden and the bar takes over.
 - `main.ls-main` has `id="main"` and `tabindex="-1"`, as the skip link's target.
 - `ls-main` fills the frame below the sidebar's top or the phone's top row, down to the bottom of the screen, however short the page (#87). With an `ls-tabbar`, the frame is the screen less the bar (and less a floating primary action, see Page header), so a page that fits doesn't scroll.
 - Page motion (decided 9 November): when the page changes, only `main.ls-main` moves. The bundle captures it on its own (`view-transition-name: ls-page`) and runs every navigation motion on it: fade through, the tab panel's fade, and the drill slide. Everything outside it is the shell and stays still with nothing to add: the sidebar with the app's name, `ls-nav` and the account, the `ls-tabbar`, `ls-toasts`, and anything else the app puts beside them. The current place in the sidebar or tab bar changes at once. Keep the whole page, page header included, inside `ls-main`; content outside it changes at once with no motion. `ls-main` paints `--bg` and is at least as tall as the screen, so a sliding page covers the one beneath.
-- The tab bar and toast region get their own view transition names from the bundle (`ls-tabbar`, `ls-toasts`; decided 12 November, #91), with no animation, so they paint above the page and stay in view while a page taller than the screen changes under them. They are the only shell parts named; apps name nothing. Another fixed layer an app adds over the page needs the same, through a PR here. Dialogs, sheets, popovers and toasts keep their own motion.
+- The tab bar and toast region, and the timer bar, get their own view transition names from the bundle (`ls-tabbar`, `ls-toasts`, and `ls-timerbar` since #165; decided 12 November, #91), with no animation, so they paint above the page and stay in view while a page taller than the screen changes under them. They are the only shell parts named; apps name nothing. Another fixed layer an app adds over the page needs the same, through a PR here. Dialogs, sheets, popovers and toasts keep their own motion.
 
 ```html
 <body>
@@ -991,6 +1027,7 @@ What every app's frame is, so each app doesn't build its own (decided 8 November
 </main>
 </div>
 <nav class="ls-tabbar" aria-label="Main">…</nav>
+<div class="ls-timerbar" role="region" aria-label="Timers"></div>
 <div class="ls-toasts" role="status"></div>
 </body>
 ```
@@ -1407,7 +1444,7 @@ Adds items one after another without leaving the keyboard: the shopping list, a 
 - Suggestions: at most 8 chips with a 16px Lucide `plus`, from the API (items bought before, most frequent first). Tapping one adds it at once and the chip goes. They wrap onto as many lines as they need; this is not a filter bar.
 - Empty input: Add does nothing and the field keeps focus. Don't disable the button, so it stays findable.
 - 36px controls on desktop, 44px on a phone.
-- Docked on a phone: a page whose main job is adding in a burst (the shopping list) adds `ls-quickadd--dock`. At 640px and below the form sits fixed on top of the tab bar, `dock-height` (60px) tall, in thumb reach, and its suggestions show only while the field has focus, above it. The bundle lifts the floating primary, the selection bar and toasts by the same height (`--ls-above-tabbar`) and pads the page so its last row clears the dock. One docked quick add per page; on wider screens it stays in the page where it is written.
+- Docked on a phone: a page whose main job is adding in a burst (the shopping list) adds `ls-quickadd--dock`. At 640px and below the form sits fixed on top of the tab bar, `dock-height` (60px) tall, in thumb reach, and its suggestions show only while the field has focus, above it. The bundle lifts the floating primary, the selection bar, timers and toasts by the same height (`--ls-above-tabbar`) and pads the page so its last row clears the dock. While its suggestions show, toasts and the selection bar follow its real top edge, where the browser has anchor positioning (#162). One docked quick add per page; on wider screens it stays in the page where it is written.
 
 ```ts
 // Clears at once so typing can continue; puts the text back only if the command fails. `status` is the form's live region.
@@ -1471,7 +1508,7 @@ Then, after the row: the Filter chip, `button.ls-chip.ls-filterbar__filter` with
 
 - One bar, always. On a phone the scope and the search each take a line of their own above the chips, Filter and the count; never a second row of filters. When the row is wider than the screen it scrolls sideways; it never wraps. The Filter chip stays outside the scrolling part, so it is always in view, and its count shows how many filters are in use when some have scrolled away. A filter that doesn't earn a place in the row lives behind the Filter chip.
 - The Filter chip opens the full set of filters as an `ls-form`: in an `ls-popover ls-popover--panel` (320px) below the chip on desktop, and in an `ls-dialog--sheet` on a phone. The same form component goes in either. Each change applies at once and updates the URL, so the list behind updates while the panel is open; the sheet's foot has "Show 3 bills" (closes it) and "Clear all".
-- Count: `p.ls-filterbar__count` with `aria-live="polite"`, the result count in words ("3 of 12 bills"). Fill it only while a search or filter is in use; with nothing applied the list's own length says it, so leave the element on the page and empty, which keeps the live region in place. It sits at the right end on desktop. On a phone it ends the chips' line when the bar has a search, and takes a line under the row when it hasn't.
+- Count: `p.ls-filterbar__count` with `aria-live="polite"`, the result count in words ("3 of 12 bills"). Fill it only while a search or filter is in use; with nothing applied the list's own length says it, so leave the element on the page and empty, which keeps the live region in place and takes no room (#163). It sits at the right end on desktop. On a phone it ends the chips' line when the bar has a search, and takes a line under the row when it hasn't.
 - Filter state lives in the URL search params (Zod-validated), so a filtered list can be linked and survives reload. The sheet's open state follows the dialog rules; the popover's does not go in the URL.
 - Chips are 32px tall with a 44px hit area. Pressed and active chips use `accent-soft` with `on-accent-soft`. The search is 32px with 13px text with a pointer, and 44px with 16px text on a phone or touch screen like every field (#92), so iOS doesn't zoom on focus.
 - Lists with no filters have no filter bar. A list with only a search has a bar with just `ls-filterbar__find` and the count.
@@ -1538,6 +1575,7 @@ const onStep = (direction: 1 | -1) =>
 // The swipe: swipeToStep runs the transition, from where the finger let go.
 useEffect(() => swipeToStep(panelRef.current!, { canStep: (d) => d < 0 || week < lastWeek, step: go }), [week]);
 ```
+- A number that can be typed (#173), such as servings: `label.ls-stepper__field` holding `input.ls-stepper__input[inputmode=numeric]` and its unit ("servings") in place of the label, with step buttons named "Fewer servings" and "More servings". Focus selects the number; Enter or leaving applies it, and Escape puts the last one back. When it can't be read, `data-invalid` goes on the `ls-stepper` and `aria-invalid` on the input, with an `ls-help` straight after the stepper ("Enter 1 to 99.").
 - In a list's filter bar it is the scope and goes in `ls-filterbar__scope`, before the scrolling row (see Filter bar). On a page without filters it can sit alone above the content.
 - 36px tall with 30px buttons on desktop; 44px tall with 40px buttons on a phone. On a phone `ls-stepper__now` wraps onto two lines when the stepper would be wider than its line, so a long "This budget month" still fits 288px (#96). Keep it to three words.
 
@@ -1556,7 +1594,7 @@ Columns of numbered cards that move between stages: a project's To do, In progre
 
 - Column: `div.ls-column__head` with `h2.ls-column__title` wrapping a `button.ls-column__toggle` (`aria-expanded`, `aria-controls` on the cards, a 16px Lucide `chevron-down` that turns when folded) and `span.ls-column__count`; then `ol.ls-column__cards`. A folded column gets `ls-column--folded` and shows only its head. Fold state is per device (local storage), not on the server.
 - Card: `article.ls-board__card` in an `li`, with `div.ls-board__top` (`span.ls-board__number` "#4" and an optional badge), `button.ls-board__title` (or a link) and an optional `p.ls-board__meta`. The title's hit area covers the whole card, and it opens the card in an `ls-dialog` with the open state in the URL, growing out of the card (see Opening from a row in Motion utilities). Cards hold no other buttons.
-- Desktop: columns sit side by side at `board-column-width` (280px); the board scrolls sideways when they don't fit. The board is `position: relative`, so everything in it, a count's `ls-sr-only` text included, stays inside its scroll and never widens the page (#93).
+- Desktop: columns sit side by side at `board-column-width` (280px) at least, and open ones share a wide window's spare room up to `board-column-max` (360px), while a folded one stays narrow (#170). With `ls-column--open` a column has no box (Pages without boxes). The board scrolls sideways when they don't fit. The board is `position: relative`, so everything in it, a count's `ls-sr-only` text included, stays inside its scroll and never widens the page (#93).
 - Phone (decided 8 November, #26): one column at a time. Changing column pages the board sideways like any tab, by its tab or a swipe on the board (`ls-tab-panel ls-swipe` and `swipeToStep` at 640px and below only, since wider the board scrolls sideways itself); a card's 350ms press still lifts it, and a lifted card takes over from the swipe. The columns become the page header's tab row (`div.ls-tabs.ls-page-header__tabs.ls-board__tabs`, each tab "To do" with `span.ls-tab__count`), sticky at the top as in Page header. The column on screen has `ls-column--current`; the others and the column heads are hidden. The current column lives in the URL (`?column=todo`). The tab row is hidden above 640px, where every column shows.
 - Dragging (brand book Motion pattern 1): cards have no handle. A mouse drag starts at once; on touch the card lifts after a 350ms press, with a 15ms vibration where supported, so a swipe still scrolls (`pressToLift`). The lifted card takes `ls-lifted ls-lifted--tilt`, an `ls-drop-slot` opens where it will land (`moveSlot` in Motion utilities), and the column under the pointer gets `ls-column--drop`. On a phone, dragging onto a tab gives it `ls-tab--drop`; holding there for 500ms switches to that column so the card can be placed in it, and letting go on the tab puts the card at the top of that column.
 - When the tab hold switches columns on a phone, the card's own column stops being current. The bundle keeps a non-current column that holds `ls-lifted` as a zero-height box (`:has(.ls-lifted)`), so the fixed card stays drawn under the finger. Drag code that measures drop targets skips columns whose height is 0.
@@ -1587,11 +1625,13 @@ Example markup (the tab row shows on a phone only):
 A week of days with a slot per meal (or per anything that happens once a day): Meals' plan. `ol.ls-week` with an `aria-label` ("Week of 23 November"), holding seven `li.ls-week__day`.
 
 - Day: `h3.ls-week__date` with the short day name and `span.ls-week__dnum`, then `div.ls-week__slots`. Monday first.
-- Slot: `button.ls-week__slot` (or a link) with `span.ls-week__kind` ("Dinner") when a day has more than one slot, `span.ls-week__meal` and an optional `span.ls-week__note`. A meal that opens a linked record (its recipe) starts `ls-week__meal` with a 14px Lucide `book-open`, so the slot says where it goes. An empty slot is `ls-week__slot--empty`: dashed, with a 16px Lucide `plus` and "Add dinner", and an `aria-label` naming the day ("Add dinner on Wednesday").
-- Today: `ls-week__day--today` gives the day an `accent-soft` fill, and the date says so in words with `span.ls-badge.ls-badge--accent` "Today". Past days get `ls-week__day--past`: their dates and meals turn `ink-muted` and regular weight, and stay tappable.
-- A slot with a second control (#158): when the slot opens one thing (the recipe) and a second control does another (change the meal), wrap them in `div.ls-week__slot-group`, the slot first and then `button.ls-btn.ls-btn--ghost.ls-week__slot-action` with a 16px Lucide icon (`pencil`) and an `aria-label` naming the day ("Change Tuesday's dinner"). The group takes the slot's border; each control is its own 44px target, side by side in rows and the button under the meal's name in a column. Never nest a button inside the slot's link.
-- Layout: day rows (date on the left, slots on the right) below 1100px; seven equal columns at 1100px and wider.
-- Folding the past (#158): below 1100px a run of two or more past days with nothing planned, from the week's start, folds into one row, so today is near the top of a phone's screen. The app marks those days `ls-week__day--folded` and puts `li.ls-week__fold` before them, holding `button.ls-week__fold-toggle[aria-expanded="false"]` with a 16px Lucide `chevron-down` and "<strong>Mon–Wed</strong> · nothing planned" (`aria-controls` naming the days). Pressing it sets `aria-expanded="true"` and the days show; the bundle does the rest. Columns at 1100px and wider never fold. A past day with a meal never folds, and ends the run.
+- Slot (#168): every slot has the same three columns, so names start and end in one line down the week. `div.ls-week__slot-group` holds `button.ls-week__slot` (or a link), then the slot's button or an empty `span.ls-week__slot-none`. Inside the slot, `span.ls-week__lead` is the 14px icon column: Lucide `book-open` when the meal opens a linked record, `plus` for an empty slot, and nothing for a typed meal. `span.ls-week__text` then holds `span.ls-week__kind` ("Dinner") when a day has more than one slot, `span.ls-week__meal` and an optional `span.ls-week__note`.
+- An empty slot is `ls-week__slot--empty` with "Add dinner" as its text and an `aria-label` naming the day ("Add dinner on Wednesday").
+- Photo (#179): a planned recipe's photo ends the slot's link, `span.ls-media.ls-media--square.ls-week__photo` (48px). It shows in rows only.
+- Today: `ls-week__day--today` with `aria-current="date"`, and `span.ls-badge.ls-badge--accent` "Today" after the date. In rows the date is a filled `accent` circle and the badge is for screen readers; in columns the day has an `accent-soft` fill and the badge shows. Past days get `ls-week__day--past`: their dates and meals turn `ink-muted` at the same weight, and stay tappable.
+- A slot with a second control (#158): when the slot opens one thing (the recipe) and a second control does another (change the meal), wrap them in `div.ls-week__slot-group`, the slot first and then `button.ls-btn.ls-btn--ghost.ls-week__slot-action` with a 16px Lucide icon (`pencil`) and an `aria-label` naming the day ("Change Tuesday's dinner"). In columns the group takes the slot's border; each control is its own 44px target, side by side in rows and the button under the meal's name in a column. Never nest a button inside the slot's link.
+- Layout: day rows below 1100px, 60px tall at least, with the weekday over the date in a 2rem rail and the slots beside it. Slots have no box of their own there, and two on a day part with a hairline. Seven equal columns at 1100px and wider, each slot in its box.
+- Folding the past (#158): below 1100px a run of two or more past days with nothing planned, from the week's start, folds into one row, so today is near the top of a phone's screen. The app marks those days `ls-week__day--folded` and puts `li.ls-week__fold` before them, holding `button.ls-week__fold-toggle[aria-expanded="false"]` with a 16px Lucide `chevron-down` and "<strong>Mon–Wed</strong> · nothing planned" (`aria-controls` naming the days). Pressing it sets `aria-expanded="true"` and the days show; the bundle does the rest. Columns at 1100px and wider never fold. A past day with a meal never folds, and ends the run. With every day folded, the row is the whole week and rounds on all four corners (#160).
 - A slot opens its picker (recent meals, then search) in an `ls-dialog--sheet` on a phone and an `ls-dialog` elsewhere, with the open state in the URL (`?slot=2026-11-25.dinner`). Picking fills the slot in place with no animation; a toast with Undo confirms.
 - The week shown comes from an `ls-stepper` above it, and lives in the URL. Another week pages sideways, by the buttons or a swipe (Stepper). Days are plain calendar dates with no time zone; "today" comes from the app's `Clock` in the household's zone.
 - Slots are 44px tall at least.
@@ -1600,13 +1640,13 @@ Example markup:
 
 ```html
 <ol class="ls-week" aria-label="Week of 23 November">
-<li class="ls-week__day ls-week__day--past"><h3 class="ls-week__date"><span>Mon</span><span class="ls-week__dnum">23</span></h3><div class="ls-week__slots"><button class="ls-week__slot" type="button"><span class="ls-week__kind">Dinner</span><span class="ls-week__meal">Chilli</span><span class="ls-week__note">Leftovers for Tuesday lunch</span></button></div></li>
-<li class="ls-week__day ls-week__day--today"><h3 class="ls-week__date"><span>Tue</span><span class="ls-week__dnum">24</span><span class="ls-badge ls-badge--accent">Today</span></h3><div class="ls-week__slots"><div class="ls-week__slot-group"><a class="ls-week__slot" href="#"><span class="ls-week__kind">Dinner</span><span class="ls-week__meal"><svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M2 3h6a4 4 0 0 1 4 4v14a3 3 0 0 0-3-3H2z"/><path d="M22 3h-6a4 4 0 0 0-4 4v14a3 3 0 0 1 3-3h7z"/></svg>Fish pie</span></a><button class="ls-btn ls-btn--ghost ls-week__slot-action" type="button" aria-label="Change Tuesday's dinner"><svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21.17 6.81a1 1 0 0 0-3.99-3.99L3.84 16.17a2 2 0 0 0-.5.83l-1.32 4.35a.5.5 0 0 0 .62.62l4.35-1.32a2 2 0 0 0 .83-.5z"/></svg></button></div></div></li>
-<li class="ls-week__day"><h3 class="ls-week__date"><span>Wed</span><span class="ls-week__dnum">25</span></h3><div class="ls-week__slots"><button class="ls-week__slot ls-week__slot--empty" type="button" aria-label="Add dinner on Wednesday"><svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M12 5v14M5 12h14"/></svg>Add dinner</button></div></li>
-<li class="ls-week__day"><h3 class="ls-week__date"><span>Thu</span><span class="ls-week__dnum">26</span></h3><div class="ls-week__slots"><button class="ls-week__slot" type="button"><span class="ls-week__kind">Dinner</span><span class="ls-week__meal">Roast chicken</span></button></div></li>
-<li class="ls-week__day"><h3 class="ls-week__date"><span>Fri</span><span class="ls-week__dnum">27</span></h3><div class="ls-week__slots"><button class="ls-week__slot ls-week__slot--empty" type="button" aria-label="Add dinner on Friday"><svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M12 5v14M5 12h14"/></svg>Add dinner</button></div></li>
-<li class="ls-week__day"><h3 class="ls-week__date"><span>Sat</span><span class="ls-week__dnum">28</span></h3><div class="ls-week__slots"><button class="ls-week__slot" type="button"><span class="ls-week__kind">Dinner</span><span class="ls-week__meal">Pizza night</span><span class="ls-week__note">Alex cooking</span></button></div></li>
-<li class="ls-week__day"><h3 class="ls-week__date"><span>Sun</span><span class="ls-week__dnum">29</span></h3><div class="ls-week__slots"><button class="ls-week__slot ls-week__slot--empty" type="button" aria-label="Add dinner on Sunday"><svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M12 5v14M5 12h14"/></svg>Add dinner</button></div></li>
+<li class="ls-week__day ls-week__day--past"><h3 class="ls-week__date"><span>Mon</span><span class="ls-week__dnum">23</span></h3><div class="ls-week__slots"><div class="ls-week__slot-group"><button class="ls-week__slot" type="button"><span class="ls-week__lead"></span><span class="ls-week__text"><span class="ls-week__kind">Dinner</span><span class="ls-week__meal">Chilli</span><span class="ls-week__note">Leftovers for Tuesday lunch</span></span></button><span class="ls-week__slot-none"></span></div></div></li>
+<li class="ls-week__day ls-week__day--today" aria-current="date"><h3 class="ls-week__date"><span>Tue</span><span class="ls-week__dnum">24</span><span class="ls-badge ls-badge--accent">Today</span></h3><div class="ls-week__slots"><div class="ls-week__slot-group"><a class="ls-week__slot" href="#"><span class="ls-week__lead"><svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M2 3h6a4 4 0 0 1 4 4v14a3 3 0 0 0-3-3H2z"/><path d="M22 3h-6a4 4 0 0 0-4 4v14a3 3 0 0 1 3-3h7z"/></svg></span><span class="ls-week__text"><span class="ls-week__kind">Dinner</span><span class="ls-week__meal">Fish pie</span></span></a><button class="ls-btn ls-btn--ghost ls-week__slot-action" type="button" aria-label="Change Tuesday's dinner"><svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21.17 6.81a1 1 0 0 0-3.99-3.99L3.84 16.17a2 2 0 0 0-.5.83l-1.32 4.35a.5.5 0 0 0 .62.62l4.35-1.32a2 2 0 0 0 .83-.5z"/></svg></button></div></div></li>
+<li class="ls-week__day"><h3 class="ls-week__date"><span>Wed</span><span class="ls-week__dnum">25</span></h3><div class="ls-week__slots"><div class="ls-week__slot-group"><button class="ls-week__slot ls-week__slot--empty" type="button" aria-label="Add dinner on Wednesday"><span class="ls-week__lead"><svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M12 5v14M5 12h14"/></svg></span><span class="ls-week__text">Add dinner</span></button><span class="ls-week__slot-none"></span></div></div></li>
+<li class="ls-week__day"><h3 class="ls-week__date"><span>Thu</span><span class="ls-week__dnum">26</span></h3><div class="ls-week__slots"><div class="ls-week__slot-group"><button class="ls-week__slot" type="button"><span class="ls-week__lead"></span><span class="ls-week__text"><span class="ls-week__kind">Dinner</span><span class="ls-week__meal">Roast chicken</span></span></button><span class="ls-week__slot-none"></span></div></div></li>
+<li class="ls-week__day"><h3 class="ls-week__date"><span>Fri</span><span class="ls-week__dnum">27</span></h3><div class="ls-week__slots"><div class="ls-week__slot-group"><button class="ls-week__slot ls-week__slot--empty" type="button" aria-label="Add dinner on Friday"><span class="ls-week__lead"><svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M12 5v14M5 12h14"/></svg></span><span class="ls-week__text">Add dinner</span></button><span class="ls-week__slot-none"></span></div></div></li>
+<li class="ls-week__day"><h3 class="ls-week__date"><span>Sat</span><span class="ls-week__dnum">28</span></h3><div class="ls-week__slots"><div class="ls-week__slot-group"><button class="ls-week__slot" type="button"><span class="ls-week__lead"></span><span class="ls-week__text"><span class="ls-week__kind">Dinner</span><span class="ls-week__meal">Pizza night</span><span class="ls-week__note">Alex cooking</span></span></button><span class="ls-week__slot-none"></span></div></div></li>
+<li class="ls-week__day"><h3 class="ls-week__date"><span>Sun</span><span class="ls-week__dnum">29</span></h3><div class="ls-week__slots"><div class="ls-week__slot-group"><button class="ls-week__slot ls-week__slot--empty" type="button" aria-label="Add dinner on Sunday"><span class="ls-week__lead"><svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M12 5v14M5 12h14"/></svg></span><span class="ls-week__text">Add dinner</span></button><span class="ls-week__slot-none"></span></div></div></li>
 </ol>
 ```
 
@@ -1615,10 +1655,10 @@ On a phone on Thursday, with nothing planned Monday to Wednesday:
 ```html
 <ol class="ls-week" aria-label="Week of 23 November">
 <li class="ls-week__fold"><button class="ls-week__fold-toggle" type="button" aria-expanded="false" aria-controls="day-mon day-tue day-wed"><svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="m6 9 6 6 6-6"/></svg><span><strong>Mon–Wed</strong> · nothing planned</span></button></li>
-<li class="ls-week__day ls-week__day--past ls-week__day--folded" id="day-mon"><h3 class="ls-week__date"><span>Mon</span><span class="ls-week__dnum">23</span></h3><div class="ls-week__slots"><button class="ls-week__slot ls-week__slot--empty" type="button" aria-label="Add dinner on Monday"><svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M12 5v14M5 12h14"/></svg>Add dinner</button></div></li>
-<li class="ls-week__day ls-week__day--past ls-week__day--folded" id="day-tue"><h3 class="ls-week__date"><span>Tue</span><span class="ls-week__dnum">24</span></h3><div class="ls-week__slots"><button class="ls-week__slot ls-week__slot--empty" type="button" aria-label="Add dinner on Tuesday"><svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M12 5v14M5 12h14"/></svg>Add dinner</button></div></li>
-<li class="ls-week__day ls-week__day--past ls-week__day--folded" id="day-wed"><h3 class="ls-week__date"><span>Wed</span><span class="ls-week__dnum">25</span></h3><div class="ls-week__slots"><button class="ls-week__slot ls-week__slot--empty" type="button" aria-label="Add dinner on Wednesday"><svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M12 5v14M5 12h14"/></svg>Add dinner</button></div></li>
-<li class="ls-week__day ls-week__day--today"><h3 class="ls-week__date"><span>Thu</span><span class="ls-week__dnum">26</span><span class="ls-badge ls-badge--accent">Today</span></h3><div class="ls-week__slots"><button class="ls-week__slot" type="button"><span class="ls-week__kind">Dinner</span><span class="ls-week__meal">Roast chicken</span></button></div></li>
+<li class="ls-week__day ls-week__day--past ls-week__day--folded" id="day-mon"><h3 class="ls-week__date"><span>Mon</span><span class="ls-week__dnum">23</span></h3><div class="ls-week__slots"><div class="ls-week__slot-group"><button class="ls-week__slot ls-week__slot--empty" type="button" aria-label="Add dinner on Monday"><span class="ls-week__lead"><svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M12 5v14M5 12h14"/></svg></span><span class="ls-week__text">Add dinner</span></button><span class="ls-week__slot-none"></span></div></div></li>
+<li class="ls-week__day ls-week__day--past ls-week__day--folded" id="day-tue"><h3 class="ls-week__date"><span>Tue</span><span class="ls-week__dnum">24</span></h3><div class="ls-week__slots"><div class="ls-week__slot-group"><button class="ls-week__slot ls-week__slot--empty" type="button" aria-label="Add dinner on Tuesday"><span class="ls-week__lead"><svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M12 5v14M5 12h14"/></svg></span><span class="ls-week__text">Add dinner</span></button><span class="ls-week__slot-none"></span></div></div></li>
+<li class="ls-week__day ls-week__day--past ls-week__day--folded" id="day-wed"><h3 class="ls-week__date"><span>Wed</span><span class="ls-week__dnum">25</span></h3><div class="ls-week__slots"><div class="ls-week__slot-group"><button class="ls-week__slot ls-week__slot--empty" type="button" aria-label="Add dinner on Wednesday"><span class="ls-week__lead"><svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M12 5v14M5 12h14"/></svg></span><span class="ls-week__text">Add dinner</span></button><span class="ls-week__slot-none"></span></div></div></li>
+<li class="ls-week__day ls-week__day--today" aria-current="date"><h3 class="ls-week__date"><span>Thu</span><span class="ls-week__dnum">26</span><span class="ls-badge ls-badge--accent">Today</span></h3><div class="ls-week__slots"><div class="ls-week__slot-group"><button class="ls-week__slot" type="button"><span class="ls-week__lead"></span><span class="ls-week__text"><span class="ls-week__kind">Dinner</span><span class="ls-week__meal">Roast chicken</span></span></button><span class="ls-week__slot-none"></span></div></div></li>
 </ol>
 ```
 
@@ -1696,7 +1736,7 @@ A link to one record from another page opens it the same way, whichever page the
 - Sizes: default `dialog-md` (560px) for details and short forms, `ls-dialog--sm` (400px) for confirmations, `ls-dialog--lg` (800px) for lists and tables. At 640px wide and below every size fills the screen, except a sheet; a confirm is always a sheet.
 - Sheet (`ls-dialog--sheet`): on a phone, a short form or picker rises as a bottom sheet with the page still in view above it. Use it for confirms (Confirm and Unsaved changes below), pickers, filters, Move to, and forms of up to 4 fields (Change income, a meal slot). Anything longer, such as Add bill with More open, stays full screen. Above 640px a sheet is the centred dialog at its size class. See Sheet below.
 - The body scrolls and the header and foot stay in view. The page behind does not scroll while the dialog is open.
-- Consumer provides: `aria-labelledby` pointing at the title, a close button with `aria-label="Close"` and a 16px Lucide `x` icon, and actions in the foot with the primary first, as in `ls-form__actions`. A form inside the body is an `ls-form`; its submit button sits in the foot with `form="<form id>"`.
+- Consumer provides: `aria-labelledby` pointing at the title, a close button with `aria-label="Close"` and a 16px Lucide `x` icon, and actions in the foot with the primary first, as in `ls-form__actions`. Delete goes at the far end as `ls-btn ls-btn--danger-text ls-dialog__foot-end` (#175). A form inside the body is an `ls-form`; its submit button sits in the foot with `form="<form id>"`.
 - Open state lives in the URL as a search param (`?bill=<id>`, Zod-validated), so a reload or a shared link reopens it. Opening pushes a history entry, and Back closes the dialog.
 - Opened by a link from another page (Today's Council tax), the link pushes the list's URL with the param and the same history state an in-app open sets, so closing pops back to the page the link was on and never leaves the user on a list they didn't ask for.
 - Escape, a click on the backdrop, the close button and Back all close it. The first three fire the dialog's `close` event. If the app opened the dialog by pushing a history entry (marked in history state), the `close` handler calls `history.back()` to pop that entry. Only when the dialog opened from a deep link or a reload, with no such state, does the handler replace the URL without the param. Either way history ends as it was before the dialog opened; pushing or replacing a URL after an in-app open leaves a duplicate entry, so Back returns to the same page. Set `closedby="any"` for the backdrop click. Where the browser lacks `closedby`, close the dialog when a click's target is the dialog element itself; the dialog has no padding, so that target is always the backdrop.
@@ -1940,10 +1980,12 @@ export function drillView(direction: "in" | "back", update: () => void) {
 - Actions: at most one primary (`ls-btn--primary ls-page-header__primary`), led by its 16px Lucide icon (`plus` for Add), and everything else under a More button (`ls-btn` with a Lucide `ellipsis` icon and `aria-label="More actions"`) that opens an `ls-popover--menu`. The primary is the last action, followed only by the account button.
 - Account: `button.ls-page-header__account` holding an `ls-avatar` with the member's initial, opening an `ls-popover--menu` with their name, Settings and Sign out. It shows on a phone; where the page has an `ls-nav` sidebar, the sidebar holds the account and the button hides above 640px.
 - Tabs: an `ls-tabs` row of the page's views (Overview, Bills, Yearly costs), each a route. The row scrolls sideways if the tabs don't fit.
+- Controls of the tab's content, such as a week's stepper, go in `div.ls-page-header__bar` after the tabs (#169). On a phone the bar sticks under them, so the content passes under one straight edge; keep it to one line of controls. An agenda's day headings stick below it.
 - Desktop shows everything in this order with nothing sticky.
 - Phone (640px and below): only the tab row is sticky, 44px tall, at the top of the screen; the area, title, state and actions scroll away once read. A page without tabs has no sticky row. With an `ls-tabbar`, the primary action floats above the bar at the bottom right in thumb reach, and moves up while a toast shows. With its icon it is a round `fab-height` (56px) button showing only the 24px icon, so it covers as little of the rows as it can (#156); its words stay in the button as its name, so a screen reader still hears "Add bill". A primary without an icon stays a 56px pill with its words. The bundle then pads the page's end by the button's height and `space-4` as well as the bar's, so the last line and its links scroll clear of it (#94). Header buttons are 44px.
 - Stepping aside on a phone (#156, brand book Motion pattern 3): `stepAside(button)` from `motion.js` adds `ls-page-header__primary--away` while the page scrolls down, and the button drops behind the tab bar and fades over `motion-base`, so it never sits on a row's own action (Mark paid) while you read down the list. Any scroll up brings it back, as do reaching the end of the page, where the padding already clears it, and focusing it. Scrolls under `STEP_ASIDE_JITTER_PX` (8px) do nothing. Under reduced motion it fades where it stands over `motion-fade`. Call it only where the button floats, at 640px and below with a tab bar.
 - Empty pages: when the page's empty state offers the same command ("Add your first bill"), mark it `ls-empty--start` (Empty state) and the bundle hides the floating primary on a phone, so the one way to start isn't shown twice.
+- `ls-blank--start` does the same for an `ls-blank`.
 - The sticky row needs the header's parent to be the scrolling page content, with no `overflow` set on the elements between them.
 
 Menus (`ls-popover ls-popover--menu`, `popover="auto"`, opened by a `popovertarget` button) hold `p.ls-menu__label` and `p.ls-menu__meta` for a heading, `a.ls-menu__item` or `button.ls-menu__item` rows (44px on a phone or touch screen), `hr.ls-menu__sep` between groups, and `ls-menu__item--danger` for Sign out or Delete. They are plain links and buttons reached with Tab, so they take no `role="menu"`. The popover rules apply: Escape and a click outside close it and focus returns to the button.
@@ -2012,7 +2054,7 @@ On a wide screen a list page shows the open record in a pane beside the list (#1
 
 `div.ls-split` holds the list's column and `aside.ls-split__pane` (`aria-labelledby` its title). In the pane, `div.ls-split__body` holds `div.ls-split__head` (`h2.ls-split__title` and a close button) and the record's details and actions: the same content as its dialog.
 
-- Width (decided 28 November): from 1200px (`SPLIT_QUERY` in `motion.js`, for `matchMedia`), the list takes 1 part and the pane 1.3, and the page drops its `content-width` cap. Below 1200px the pane is hidden and the record opens in its `ls-dialog` as before. Check the query when the title is tapped, and open the pane or the dialog by it.
+- Width (decided 28 November): from 1200px (`SPLIT_QUERY` in `motion.js`, for `matchMedia`), the list takes 1 part and the pane 1.3, and the page grows to `wide-width` (#170). Below 1200px the pane is hidden and the record opens in its `ls-dialog` as before. Check the query when the title is tapped, and open the pane or the dialog by it.
 - The open record stays the same search param at every width (`?bill=<id>`), so links, Back and a reload work as before, and widening the window moves an open dialog into the pane.
 - The open row's title carries `aria-current="true"`, which tints the row `accent-soft`. Focus stays on the row, so the list can be walked with Tab; the pane follows in reading order after the list. Close (and Escape inside the pane) clears the param and returns focus to the row.
 - With nothing open, the pane shows `p.ls-split__empty` ("Choose a bill to see it here.").
@@ -2025,6 +2067,86 @@ On a wide screen a list page shows the open record in a pane beside the list (#1
 <div><ul class="ls-list"><li class="ls-list__row"><div class="ls-list__lead"><span class="ls-date ls-date--warning">10 Nov</span></div><div class="ls-list__main"><a class="ls-list__title" href="#" aria-current="true">Council tax</a><p class="ls-list__meta">Direct debit</p></div><div class="ls-list__end"><span class="ls-list__value">£189.00</span></div></li><li class="ls-list__row"><div class="ls-list__lead"><span class="ls-date">14 Nov</span></div><div class="ls-list__main"><a class="ls-list__title" href="#">Energy</a><p class="ls-list__meta">Direct debit</p></div><div class="ls-list__end"><span class="ls-list__value">£96.40</span></div></li></ul></div>
 <aside class="ls-split__pane" aria-labelledby="pane-title"><div class="ls-split__body"><div class="ls-split__head"><h2 class="ls-split__title" id="pane-title">Council tax</h2><button class="ls-btn ls-btn--ghost ls-btn--sm" type="button" aria-label="Close"><svg aria-hidden="true" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M18 6 6 18M6 6l12 12"/></svg></button></div><p class="ls-card__meta">Direct debit · due 10 Nov · Due in 2 days</p><dl class="ls-stats"><div class="ls-stat"><dt class="ls-stat__label">Amount</dt><dd class="ls-stat__value"><span class="ls-amount">£189.00</span></dd><dd class="ls-stat__sub">Monthly, paid by Alex</dd></div></dl><div class="ls-form__actions"><button class="ls-btn ls-btn--primary" type="button">Mark paid</button><button class="ls-btn" type="button">Edit</button></div></div></aside>
 </div>
+```
+
+## Pages without boxes
+
+A page is headings, rows and lines on the page's own background (#178, #179). A card is for something that floats or asks for a decision, such as a form in a pane or an alert. Two borders and two paddings round every list took 60px of a 375px phone.
+
+| Part | Classes |
+| --- | --- |
+| A page's spacing | `ls-main ls-main--stack`: parts stand 48px apart, 32px on a phone, and the header, statement, line and control line sit closer to what follows. Don't add margins between parts |
+| A page of forms, settings or one list | `ls-main--narrow`: the header and the content stop at `narrow-width` (46rem), so the header's actions end where the content does |
+| The opening line of a list page | `p.ls-line` under the tabs, in place of `ls-stats`: what matters now, with the figures in `b`. A summary page opens with an `ls-statement` |
+| The controls | `div.ls-controls`, below |
+| A list | `ul.ls-list.ls-list--open`: rows from edge to edge, with the hover, pressed and selected tints running 8px past the words |
+| A group (a day, a month, an aisle) | `section.ls-group` with `h2.ls-group__title` over a strong line, and a count in `ls-count` (#166). `ls-group--side` puts the name in a 10rem column from 641px. While a row is dragged, the group it would land in takes `ls-group--drop`, a dashed outline |
+| A section that leads to its own page | An `ls-glance` without `ls-card`, its title `a.ls-card-head__title-link` with a Lucide `chevron-right`, so no "Open the budget" link is needed |
+| A row's status beside a date | `span.ls-status` in words, and `ls-status--overdue` in red. The `ls-date` chip carries the tone, so the row needs no badge of the same colour. A flag nothing else says (Safety) keeps its `ls-badge` |
+| A table | `ls-table-wrap ls-table-wrap--open` |
+| Settings | `section.ls-setting`: see Settings |
+| Board columns | `ls-column--open`: the cards keep their boxes, because they are picked up and moved |
+| Nothing here, or not found | `ls-blank` with a line drawing: see Empty state |
+| A part that failed | `div.ls-failed`: what didn't load, then Try again under it |
+
+**The control line.** One 44px line: the period on the left (an `ls-stepper` with no frame), then `div.ls-controls__end` with the search, Filter and anything else. It replaces a stepper line, a search line and a filter line.
+
+- On a phone search and Filter are icons, `button.ls-iconbtn`, 44px square. From 641px the search is a 240px field and Filter shows its name.
+- The end holds `ls-filterbar__find` (the field), `ls-iconbtn ls-controls__close` (Lucide `x`, "Close search"), `ls-iconbtn ls-controls__search` ("Search") and the Filter button. On a phone, Search adds `ls-controls--searching` to the line: the field takes the line's place and focus, and the list under it never moves. Close clears the search, takes the class off and returns focus to Search. A search in use keeps the field open.
+- Filter's name is `span.ls-iconbtn__label`, and its count `ls-chip__count` with an `ls-sr-only` " on", so it reads "Filter 2 on". What it opens is as in Filter bar. An `ls-filterbar` with chips stays right where people flip filters daily.
+
+Example pages. A list page:
+
+```html
+<main class="ls-main ls-main--stack" id="main" tabindex="-1">
+<header class="ls-page-header"><div class="ls-page-header__main"><div class="ls-page-header__heading"><h1 class="ls-page-header__title" tabindex="-1">Bills</h1></div></div><div class="ls-tabs ls-page-header__tabs" role="tablist" aria-label="Budget"><a class="ls-tab" role="tab" href="#" aria-selected="false">Overview</a><a class="ls-tab" role="tab" href="#" aria-selected="true">Bills</a></div></header>
+<p class="ls-line"><b>£1,134.99</b> still to pay, <b>2 overdue</b>. Bills come to £1,500.98 a month.</p>
+<div class="ls-controls"><div class="ls-stepper" role="group" aria-label="Month"><button class="ls-stepper__step" type="button" aria-label="Previous month"><svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="m15 18-6-6 6-6"/></svg></button><span class="ls-stepper__label" aria-live="polite">October</span><button class="ls-stepper__step" type="button" aria-label="Next month"><svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="m9 18 6-6-6-6"/></svg></button></div>
+<div class="ls-controls__end"><div class="ls-filterbar__find"><svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="11" cy="11" r="8"/><path d="m21 21-4.3-4.3"/></svg><input class="ls-input ls-filterbar__search" type="search" aria-label="Search bills" placeholder="Search bills"></div><button class="ls-iconbtn ls-controls__close" type="button" aria-label="Close search"><svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M18 6 6 18M6 6l12 12"/></svg></button><button class="ls-iconbtn ls-controls__search" type="button" aria-label="Search"><svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="11" cy="11" r="8"/><path d="m21 21-4.3-4.3"/></svg></button><button class="ls-iconbtn" type="button"><svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 6h18M7 12h10M10 18h4"/></svg><span class="ls-iconbtn__label">Filter</span><span class="ls-chip__count">2<span class="ls-sr-only"> on</span></span></button></div></div>
+<section class="ls-group ls-group--side" aria-labelledby="group-oct"><h2 class="ls-group__title" id="group-oct">October <span class="ls-count">2</span></h2>
+<ul class="ls-list ls-list--open">
+<li class="ls-list__row"><div class="ls-list__lead"><span class="ls-date ls-date--danger">22 Oct</span></div><div class="ls-list__main"><a class="ls-list__title" href="#">Council tax</a><p class="ls-list__meta"><span class="ls-status ls-status--overdue">4 days overdue</span></p></div><div class="ls-list__end"><span class="ls-list__value">£142.00</span><button class="ls-btn ls-btn--sm" type="button">Mark paid</button></div></li>
+<li class="ls-list__row"><div class="ls-list__lead"><span class="ls-date ls-date--warning">1 Nov</span></div><div class="ls-list__main"><a class="ls-list__title" href="#">Water</a><p class="ls-list__meta"><span class="ls-status">Due in 3 days</span></p></div><div class="ls-list__end"><span class="ls-list__value">£38.20</span><button class="ls-btn ls-btn--sm" type="button">Mark paid</button></div></li>
+</ul>
+</section>
+</main>
+```
+
+A summary page:
+
+```html
+<main class="ls-main ls-main--stack" id="main" tabindex="-1">
+<header class="ls-page-header"><div class="ls-page-header__main"><div class="ls-page-header__heading"><h1 class="ls-page-header__title" tabindex="-1">Today</h1></div></div></header>
+<p class="ls-statement">You have <b>2 bills</b> to pay and nothing planned for dinner.</p>
+<section class="ls-glance" aria-labelledby="budget-today"><div class="ls-card-head"><h2 class="ls-card__title" id="budget-today"><a class="ls-card-head__title-link" href="#">Budget <svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="m9 18 6-6-6-6"/></svg></a></h2></div>
+<ul class="ls-list ls-list--open">
+<li class="ls-list__row"><div class="ls-list__lead"><span class="ls-date ls-date--danger">22 Oct</span></div><div class="ls-list__main"><a class="ls-list__title" href="#">Council tax</a><p class="ls-list__meta"><span class="ls-status ls-status--overdue">4 days overdue</span></p></div><div class="ls-list__end"><span class="ls-list__value">£142.00</span><button class="ls-btn ls-btn--sm" type="button">Mark paid</button></div></li>
+<li class="ls-list__row"><div class="ls-list__lead"><span class="ls-date ls-date--warning">1 Nov</span></div><div class="ls-list__main"><a class="ls-list__title" href="#">Water</a><p class="ls-list__meta"><span class="ls-status">Due in 3 days</span></p></div><div class="ls-list__end"><span class="ls-list__value">£38.20</span><button class="ls-btn ls-btn--sm" type="button">Mark paid</button></div></li>
+</ul>
+</section>
+<section class="ls-failed"><p>Shopping didn't load. Try again in a minute.</p><button class="ls-btn" type="button">Try again</button></section>
+</main>
+```
+
+A settings page:
+
+```html
+<main class="ls-main ls-main--narrow" id="main" tabindex="-1">
+<header class="ls-page-header"><div class="ls-page-header__main"><div class="ls-page-header__heading"><h1 class="ls-page-header__title" tabindex="-1">Settings</h1></div></div></header>
+<section class="ls-setting" aria-labelledby="set-notify"><div class="ls-setting__head"><h2 class="ls-setting__title" id="set-notify">Notifications</h2><p class="ls-help">On this phone</p></div>
+<fieldset><legend class="ls-sr-only">Tell me about</legend><label class="ls-switch ls-switch--row"><input type="checkbox" role="switch" checked>Bills that are due</label><label class="ls-switch ls-switch--row"><input type="checkbox" role="switch">Shopping changes</label></fieldset></section>
+<section class="ls-setting" aria-labelledby="set-house"><div class="ls-setting__head"><h2 class="ls-setting__title" id="set-house">Household</h2></div>
+<form class="ls-form"><div class="ls-field"><label class="ls-label" for="house-name">Name</label><input class="ls-input" id="house-name" value="Wilson house"></div><div class="ls-form__actions"><button class="ls-btn ls-btn--primary">Save household</button></div></form></section>
+</main>
+```
+
+An empty page (`ART.cookbook` goes inside the `svg`; see Line drawings):
+
+```html
+<main class="ls-main ls-main--stack" id="main" tabindex="-1">
+<header class="ls-page-header"><div class="ls-page-header__main"><div class="ls-page-header__heading"><h1 class="ls-page-header__title" tabindex="-1">Recipes</h1></div></div></header>
+<div class="ls-blank ls-blank--start"><svg class="ls-art ls-blank__art" viewBox="0 0 360 160" preserveAspectRatio="xMidYMid slice" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false">…</svg><p class="ls-blank__say">No recipes yet</p><p class="ls-lead">Add one from a link, or write your own.</p><button class="ls-btn ls-btn--primary" type="button">Add a recipe</button></div>
+</main>
 ```
 
 ## Avatar
@@ -2067,13 +2189,14 @@ A list with one row that has no photo, and a recipe's photo in its header:
 
 What a list or page shows when there is nothing in it yet. `div.ls-empty` holds an optional 32px Lucide icon (`aria-hidden="true"`) as its first child, `p.ls-empty__text` and `div.ls-empty__actions`. Only that direct icon is sized; an icon inside an action keeps the button's 16px.
 
-- Text: one or two sentences that say what appears here or why it is empty: "Bills you add appear here." The product may speak as "we" ("We'll list next week's meals here once you plan them."). No exclamation marks, no "Nothing to see here", no illustrations.
+- A whole page with nothing on it, or not found, is an `ls-blank` (#179): `svg.ls-art.ls-blank__art` (Line drawings), `p.ls-blank__say` with one short sentence ("No recipes yet"), an `ls-lead` line and one button, on the left with no box. Its `ls-blank--start` works as `ls-empty--start` does. Not found makes the sentence the page's `h1`. An `ls-empty` is for a list, a section or a card with the rest of the page around it.
+- Text: one or two sentences that say what appears here or why it is empty: "Bills you add appear here." The product may speak as "we" ("We'll list next week's meals here once you plan them."). No exclamation marks and no "Nothing to see here".
 - One action, the way to start: an `ls-btn` with the same command as the page header's primary ("Add bill"). It stays a default button because the header already holds the page's one primary. An optional second step is a plain link ("Import a statement").
 - Mark that first-use state `ls-empty--start`: on a phone, where the primary would float over it, the bundle hides the floating primary, so the page offers one way to start (Page header). Leave the modifier off "Filtered to nothing" and Done, where the primary still applies.
 - Filtered to nothing: say so and offer the way back: "No bills match these filters." with a "Clear filters" button. Don't show the first-use text, because the list isn't empty.
 - An empty section inside a card (no meals today) is one line of `ink-muted` text, not an `ls-empty`.
 - It sits where the list would be, inside the same width. Actions are 44px on a phone.
-- Done (#107): when the last item goes (the last step, the last thing to get, every bill this month paid), show `ls-empty ls-empty--done ls-enter` with Lucide `circle-check`, its `circle` and `path` each carrying `pathLength="1"`. The check draws once over `motion-base` in `success-ink`; the text says it's done ("Everything's picked up."). Arriving at a list that is already empty shows the plain empty state.
+- Done (#107): when the last item goes (the last step, the last thing to get, every bill this month paid), show `ls-empty ls-empty--done ls-enter` with Lucide `circle-check`, its `circle` and `path` each carrying `pathLength="1"`. The check draws once over `motion-base` in `success-ink`; the text says it's done ("Everything's picked up."). Where the app has a drawing for that moment (`groceries`, `paid`, `rest`), an `ls-blank` with it takes this one's place, and the drawing moves once (brand book Motion, pattern 2). Arriving at a list that is already empty shows the plain empty state.
 
 Example markup:
 
@@ -2083,6 +2206,34 @@ Example markup:
 <div class="ls-empty ls-empty--done"><svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10" pathLength="1"/><path d="m9 12 2 2 4-4" pathLength="1"/></svg><p class="ls-empty__text">Every bill this month is paid.</p></div>
 <div class="ls-empty"><p class="ls-empty__text">No bills match these filters.</p><div class="ls-empty__actions"><button class="ls-btn" type="button">Clear filters</button></div></div>
 </div>
+```
+
+## Line drawings
+
+29 drawings ship in `@jameswilson1996/ui-tokens/art.js` (#179), for the places where a page would show nothing, or for the end of a list. `ART` maps each name to its markup and `artSvg(name, { swap, square, className })` returns the whole `<svg>`.
+
+| For | Names |
+| --- | --- |
+| Recipes | `bowl`, `pot`, `pan`, `pasta`, `board`, `roast`, `loaf`, `cake`, `pie`, `salad` |
+| Projects | `garden`, `kitchen`, `bathroom`, `loft`, `decorating`, `tram`, `suitcase`, `toolbox`, `room`, `plans` |
+| Empty pages, not found and sign-in | `home`, `jar`, `cookbook`, `table`, `basket`, `signpost` |
+| Everything done: a finished list, all paid, a free day | `groceries`, `paid`, `rest` |
+
+- It is inline in the page, so the tokens reach it. An `<img>` would lose them. It is hidden from screen readers, and the words beside it say everything.
+- `ls-art` sets the line (`ink-muted`), the ground (`art-ground`) and the three fills: sage, lilac and the page's colour. `ls-art--swap` trades sage and lilac, so neighbours differ. `ls-art--square` crops it to 72px, 88px from 641px, with a heavier line, for a record with no photo.
+- Which drawing a record gets is the app's business.
+- In forced colours the fills go and the line stays.
+- The rules for a new one are in the brand book, Illustration. A drawing that moves follows its Motion section, pattern 2.
+
+```tsx
+import { ART, ART_VIEWBOX, type ArtName } from "@jameswilson1996/ui-tokens/art.js";
+
+// The markup ships with the package, so nothing in it comes from a person.
+export const Art = ({ name, className = "" }: { name: ArtName; className?: string }) => (
+  <svg className={`ls-art ${className}`} viewBox={ART_VIEWBOX} preserveAspectRatio="xMidYMid slice" fill="none" stroke="currentColor"
+    strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true" focusable="false"
+    dangerouslySetInnerHTML={{ __html: ART[name] }} />
+);
 ```
 
 ## Setup list
@@ -2120,6 +2271,7 @@ Every app shows waiting and failing the same way (decided 8 November, #48). Noth
 
 `div.ls-loading` holds placeholders inside the real component: an `ls-list` of rows, a card, a stat. The bundle keeps it hidden for `motion-wait`, then shows it. Each `span.ls-placeholder` is a bar that pulses between full strength and 45% every `motion-pulse` (1.6s); under reduced motion it stays still.
 
+- On a page without boxes the rows are an `ls-list--open`. Bars are drawn in `line`, which shows on the bare page.
 - Shape: the same component as the content, so the content lands where the placeholders were and nothing jumps. Bars: `ls-placeholder--title`, `--meta` and `--value` in a list row; plain `ls-placeholder` for a line of text. Show as many rows as fill the first screen, up to 5.
 - Screen readers: `role="status"` on `ls-loading` with `ls-sr-only` text naming what is loading ("Loading bills"); the placeholders are `aria-hidden="true"`.
 - With TanStack Query: render it while the query `isPending`. A refetch keeps the current content on screen; it never shows placeholders again.
@@ -2146,7 +2298,7 @@ Done (#109): when the command succeeds, remove `aria-busy` and show `span.ls-btn
 
 ### Couldn't load
 
-A page or section whose query failed shows an `ls-empty` in place of the content, with one Try again button that refetches. A section fails on its own; the rest of the page keeps working. The same layout covers the other reasons a page has nothing to show:
+A page or section whose query failed shows an `ls-empty` in place of the content, with one Try again button that refetches. A section fails on its own; the rest of the page keeps working. On a page without boxes a failed part is an `ls-failed`, and a page that isn't found is an `ls-blank` with the `signpost` drawing. The same layout covers the other reasons a page has nothing to show:
 
 | Reason | Icon | Text | Action |
 | --- | --- | --- | --- |
@@ -2485,7 +2637,7 @@ The drag code ships in `@jameswilson1996/ui-tokens/motion.js`, with types. Impor
 - `capture(listOrElements, exclude?)` and `slideFrom(captured)`: the same slide in two steps, for when the app doesn't move the DOM itself. In React, call `capture` before the state change and `slideFrom` in a layout effect; key the rows by id so React keeps their elements.
 - `settle(held, drop)`: on release, `drop()` takes the item out of `ls-lifted` and puts it where the slot was, and the item slides from where it was let go into its place over `motion-base`.
 - `pressToLift(el, lift)`: for a card with no handle, and for a row's `ls-drag-handle`. A mouse (main button) lifts at once; touch lifts after 350ms with a 15ms vibration, and moving more than 8px first cancels it, since the finger is scrolling. Once a touch has lifted it, the helper cancels the finger's `touchmove` until it is raised, so the page stays still under the drag. Returns a function that removes it.
-- `scrollNearEdge(scroller, { x, y }, insets?)`: while the pointer is within 48px of an edge of the scroller's visible part, scrolls it that way on either axis, faster the nearer the edge; returns whether it scrolled. Pass `document.scrollingElement` for the page. The visible part is where the content actually shows (#83): above a fixed `ls-tabbar` and below whatever is stuck to the top: an `ls-topbar`, and the page header's tab row stuck at the top or under the top bar (a board's column tabs on a phone, #152). So a held row scrolls the page down before it reaches the tab bar, and over a stuck tab it doesn't scroll, since holding there is for the tab. For another bar the app keeps on screen, pass `insets` (`{ top, bottom }` in px from the viewport's edges).
+- `scrollNearEdge(scroller, { x, y }, insets?)`: while the pointer is within 48px of an edge of the scroller's visible part, scrolls it that way on either axis, faster the nearer the edge; returns whether it scrolled. Pass `document.scrollingElement` for the page. The visible part is where the content actually shows (#83): above a fixed `ls-tabbar` and below whatever is stuck to the top: an `ls-topbar`, and the page header's tab row or bar stuck at the top or under the top bar (a board's column tabs on a phone, #152). A docked quick add and running timers count as the bottom edge while they are fixed across the screen (#161). So a held row scrolls the page down before it reaches the tab bar, and over a stuck tab it doesn't scroll, since holding there is for the tab. For another bar the app keeps on screen, pass `insets` (`{ top, bottom }` in px from the viewport's edges).
 - `scrollWhileHeld(scrollers, pointer, onScroll, insets?)`: from pick-up to release, runs `scrollNearEdge` on every animation frame for each scroller with the pointer's last position, so it keeps scrolling while the pointer rests, and calls `onScroll` to place the slot again after a scroll. Pass the list or board when it scrolls itself, then `document.scrollingElement`, so a row held near the top or bottom of the screen scrolls a long `ls-list` or a tall column. Returns a function that stops it. Edge scrolling runs under reduced motion, because the user is moving it.
 
 ```ts
